@@ -1,5 +1,5 @@
 import React from 'react';
-import { Briefcase, CalendarCheck, QrCode, Search, ShieldCheck, Sparkles } from 'lucide-react';
+import { Briefcase, CalendarCheck, QrCode, Search, ShieldCheck } from 'lucide-react';
 import { PageContainer } from '@/components/layout';
 import { cn } from '@/lib/utils';
 
@@ -81,7 +81,7 @@ export const HireHeroSection: React.FC<HireHeroSectionProps> = ({
               onClick={onOpenQuickSample}
               className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#0066ff] hover:bg-[#0052cc] text-white px-5 py-2.5 text-xs sm:text-sm font-extrabold shadow-xs transition-colors shrink-0"
             >
-              <Sparkles size={14} />
+              <CalendarCheck size={15} />
               <span>Book a Pro</span>
             </button>
           </div>
