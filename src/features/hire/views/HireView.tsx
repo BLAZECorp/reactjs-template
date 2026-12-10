@@ -5,10 +5,7 @@ import {
   BadgeCheck,
   Calendar,
   ChevronRight,
-  Gift,
   Receipt,
-  ShieldCheck,
-  Wrench,
 } from 'lucide-react';
 import { PageContainer } from '@/components/layout';
 import { useAppSelector } from '@/store/hooks';
@@ -33,7 +30,6 @@ const PROMO_BANNERS = [
     title: 'Zero Off-Platform Risk',
     image: '/images/hire/escrow-banner.jpg',
     gradient: 'from-[#002868]/90 via-[#003580]/75 to-[#0066ff]/65',
-    icon: ShieldCheck,
   },
   {
     id: 'consult',
@@ -41,7 +37,6 @@ const PROMO_BANNERS = [
     title: 'Direct Rate or Site Visit',
     image: '/images/hire/consult-banner.jpg',
     gradient: 'from-[#064e3b]/90 via-[#0f766e]/75 to-[#11a800]/65',
-    icon: Wrench,
   },
   {
     id: 'referral',
@@ -49,7 +44,6 @@ const PROMO_BANNERS = [
     title: 'Earn 1%–0.1% Referral SC',
     image: '/images/hire/referral-banner.jpg',
     gradient: 'from-[#7c2d12]/90 via-[#c2410c]/75 to-[#ea580c]/65',
-    icon: Gift,
   },
 ] as const;
 
@@ -146,13 +140,12 @@ export const HireView: React.FC = () => {
           className="flex sm:grid sm:grid-cols-3 gap-2.5 sm:gap-3.5 overflow-x-auto no-scrollbar snap-x snap-mandatory py-1"
         >
           {PROMO_BANNERS.map((banner, idx) => {
-            const Icon = banner.icon;
             const isCurrent = idx === activePromoIdx;
             return (
               <div
                 key={banner.id}
                 className={cn(
-                  'relative overflow-hidden snap-center min-w-[78%] sm:min-w-0 rounded-2xl p-4 text-white flex items-center justify-between gap-3 transition-transform shrink-0 min-h-[88px] sm:min-h-[100px]',
+                  'relative overflow-hidden snap-center min-w-[78%] sm:min-w-0 rounded-2xl p-4 text-white flex items-end justify-between transition-transform shrink-0 min-h-[96px] sm:min-h-[108px]',
                   isCurrent ? 'scale-100' : 'scale-[0.97] sm:scale-100 opacity-95 sm:opacity-100'
                 )}
               >
@@ -168,12 +161,9 @@ export const HireView: React.FC = () => {
                   <span className="text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wider text-white/90">
                     {banner.badge}
                   </span>
-                  <div className="text-xs sm:text-sm font-extrabold drop-shadow-xs">
+                  <div className="text-sm sm:text-base font-extrabold drop-shadow-xs">
                     {banner.title}
                   </div>
-                </div>
-                <div className="relative z-10 w-9 h-9 rounded-xl bg-white/20 backdrop-blur-xs flex items-center justify-center shrink-0">
-                  <Icon size={18} />
                 </div>
               </div>
             );
