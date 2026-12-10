@@ -8,8 +8,7 @@ import {
   Gift,
   Receipt,
   ShieldCheck,
-  Sparkles,
-  Star,
+  Wrench,
 } from 'lucide-react';
 import { PageContainer } from '@/components/layout';
 import { useAppSelector } from '@/store/hooks';
@@ -32,21 +31,24 @@ const PROMO_BANNERS = [
     id: 'escrow',
     badge: 'ESCROW PROTECTED',
     title: 'Zero Off-Platform Risk',
-    gradient: 'from-[#003580] to-[#0066ff]',
+    image: '/images/hire/escrow-banner.jpg',
+    gradient: 'from-[#002868]/90 via-[#003580]/75 to-[#0066ff]/65',
     icon: ShieldCheck,
   },
   {
     id: 'consult',
     badge: 'FLEXIBLE QUOTES',
     title: 'Direct Rate or Site Visit',
-    gradient: 'from-[#0f766e] to-[#11a800]',
-    icon: Sparkles,
+    image: '/images/hire/consult-banner.jpg',
+    gradient: 'from-[#064e3b]/90 via-[#0f766e]/75 to-[#11a800]/65',
+    icon: Wrench,
   },
   {
     id: 'referral',
     badge: 'SUPER CREDITS',
     title: 'Earn 1%–0.1% Referral SC',
-    gradient: 'from-[#7c2d12] to-[#ea580c]',
+    image: '/images/hire/referral-banner.jpg',
+    gradient: 'from-[#7c2d12]/90 via-[#c2410c]/75 to-[#ea580c]/65',
     icon: Gift,
   },
 ] as const;
@@ -134,7 +136,7 @@ export const HireView: React.FC = () => {
           onSelectCategory={setSelectedCategoryId}
         />
 
-        {/* SuperMall-style Promo Highlights (Mobile Snap Carousel / Desktop Grid) */}
+        {/* SuperMall-style Promo Banners with fast-loading images */}
         <div
           onScroll={(e) => {
             const el = e.currentTarget;
@@ -150,18 +152,27 @@ export const HireView: React.FC = () => {
               <div
                 key={banner.id}
                 className={cn(
-                  'snap-center min-w-[76%] sm:min-w-0 rounded-2xl bg-gradient-to-r p-3.5 sm:p-4 text-white flex items-center justify-between gap-3 transition-transform shrink-0',
-                  banner.gradient,
+                  'relative overflow-hidden snap-center min-w-[78%] sm:min-w-0 rounded-2xl p-4 text-white flex items-center justify-between gap-3 transition-transform shrink-0 min-h-[88px] sm:min-h-[100px]',
                   isCurrent ? 'scale-100' : 'scale-[0.97] sm:scale-100 opacity-95 sm:opacity-100'
                 )}
               >
-                <div className="space-y-0.5">
-                  <span className="text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wider text-white/80">
+                <img
+                  src={banner.image}
+                  alt={banner.title}
+                  loading="eager"
+                  decoding="async"
+                  className="absolute inset-0 w-full h-full object-cover"
+                />
+                <div className={cn('absolute inset-0 bg-gradient-to-r', banner.gradient)} />
+                <div className="relative z-10 space-y-0.5">
+                  <span className="text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wider text-white/90">
                     {banner.badge}
                   </span>
-                  <div className="text-xs sm:text-sm font-extrabold">{banner.title}</div>
+                  <div className="text-xs sm:text-sm font-extrabold drop-shadow-xs">
+                    {banner.title}
+                  </div>
                 </div>
-                <div className="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+                <div className="relative z-10 w-9 h-9 rounded-xl bg-white/20 backdrop-blur-xs flex items-center justify-center shrink-0">
                   <Icon size={18} />
                 </div>
               </div>
@@ -250,10 +261,9 @@ export const HireView: React.FC = () => {
                           </p>
                         </div>
 
-                        {/* Trip.com-style Rating Pill */}
-                        <div className="inline-flex items-center gap-1 rounded-lg bg-[#003580] text-white px-2 py-1 text-xs font-extrabold shrink-0">
-                          <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
-                          <span>{w.ratingAverage.toFixed(1)}</span>
+                        {/* Trip.com-style Numeric Score Pill */}
+                        <div className="inline-flex items-center rounded-lg bg-[#003580] text-white px-2 py-1 text-xs font-extrabold shrink-0">
+                          <span>{w.ratingAverage.toFixed(1)}/5</span>
                         </div>
                       </div>
 
@@ -315,6 +325,7 @@ export const HireView: React.FC = () => {
           categories={HIRE_CATEGORIES}
           searchQuery={searchQuery}
           selectedCategoryId={selectedCategoryId}
+          onSelectCategory={setSelectedCategoryId}
           onResetFilters={() => {
             setSearchQuery('');
             setSelectedCategoryId('all');
