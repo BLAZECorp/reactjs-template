@@ -1,8 +1,14 @@
 import React from 'react';
-import { ArrowLeft, ChevronRight, RotateCcw } from 'lucide-react';
+import { ArrowLeft, RotateCcw } from 'lucide-react';
 import { Button, Card } from '@/components/ui';
 import { formatCurrency } from '@/lib/utils';
 import type { HireCategory, HireSkill } from '../types/hire.types';
+
+const SECTOR_THUMBNAILS = [
+  '/images/hire/consult-banner.jpg',
+  '/images/hire/escrow-banner.jpg',
+  '/images/hire/referral-banner.jpg',
+] as const;
 
 export interface HireServicesGridProps {
   categories: HireCategory[];
@@ -23,7 +29,7 @@ export const HireServicesGrid: React.FC<HireServicesGridProps> = ({
 }) => {
   const q = searchQuery.trim().toLowerCase();
 
-  // Default view: Show only clean Service Sector Cards (no 97-skill dump)
+  // Default view: 1-column full-width on mobile, left-side image, zero icons
   if (!q && selectedCategoryId === 'all') {
     return (
       <section className="space-y-3">
@@ -36,9 +42,10 @@ export const HireServicesGrid: React.FC<HireServicesGridProps> = ({
           </span>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4">
-          {categories.map((cat) => {
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+          {categories.map((cat, idx) => {
             const minRate = Math.min(...cat.skills.map((s) => s.dailyRateMin));
+            const thumb = SECTOR_THUMBNAILS[idx % SECTOR_THUMBNAILS.length];
             return (
               <button
                 key={cat.id}
@@ -48,34 +55,40 @@ export const HireServicesGrid: React.FC<HireServicesGridProps> = ({
                     ? onSelectCategory(cat.id)
                     : onSelectSkill(cat.skills[0], cat)
                 }
-                className="group text-left rounded-2xl border border-slate-200/90 bg-white p-3.5 sm:p-4 hover:border-[#0066ff] hover:shadow-md transition-all flex flex-col justify-between gap-3"
+                className="group w-full text-left rounded-2xl border border-slate-200/90 bg-white overflow-hidden hover:border-[#0066ff] hover:shadow-md transition-all flex items-stretch min-h-[104px]"
               >
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center text-xl">
-                      {cat.emoji}
-                    </span>
-                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600">
-                      {cat.skills.length} trades
-                    </span>
-                  </div>
-                  <h3 className="text-xs sm:text-sm font-extrabold text-slate-950 leading-snug group-hover:text-[#0066ff] transition-colors line-clamp-2">
-                    {cat.title}
-                  </h3>
+                {/* Left-side fast-loading image */}
+                <div className="w-28 sm:w-32 shrink-0 bg-slate-100 relative overflow-hidden">
+                  <img
+                    src={thumb}
+                    alt={cat.title}
+                    loading="eager"
+                    decoding="async"
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                  />
                 </div>
 
-                <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-1">
-                  <div>
-                    <span className="block text-[9px] font-bold uppercase text-slate-400">
-                      From / day
-                    </span>
+                {/* Right-side content */}
+                <div className="flex-1 p-3.5 flex flex-col justify-between gap-2 min-w-0">
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#0066ff]">
+                        {cat.skills.length} trades
+                      </span>
+                    </div>
+                    <h3 className="text-sm font-extrabold text-slate-950 leading-snug group-hover:text-[#0066ff] transition-colors line-clamp-2">
+                      {cat.title}
+                    </h3>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-100">
                     <span className="text-xs sm:text-sm font-extrabold text-[#11a800]">
-                      {formatCurrency(minRate)}
+                      From {formatCurrency(minRate)}/day
+                    </span>
+                    <span className="rounded-xl bg-blue-50 group-hover:bg-[#0066ff] px-3 py-1 text-[11px] font-extrabold text-[#0066ff] group-hover:text-white transition-colors shrink-0">
+                      Explore
                     </span>
                   </div>
-                  <span className="inline-flex items-center gap-0.5 rounded-xl bg-blue-50 group-hover:bg-[#0066ff] px-2.5 py-1.5 text-[11px] font-extrabold text-[#0066ff] group-hover:text-white transition-colors">
-                    Explore <ChevronRight size={12} />
-                  </span>
                 </div>
               </button>
             );
@@ -85,7 +98,7 @@ export const HireServicesGrid: React.FC<HireServicesGridProps> = ({
     );
   }
 
-  // Filtered view: when user picks a specific sector OR types a search query
+  // Filtered view: when user picks a sector or searches
   const visibleSections = categories
     .filter((cat) => selectedCategoryId === 'all' || cat.id === selectedCategoryId)
     .map((cat) => ({
@@ -132,46 +145,52 @@ export const HireServicesGrid: React.FC<HireServicesGridProps> = ({
       {visibleSections.map(({ category, skills }) => (
         <section key={category.id} className="space-y-3">
           <h2 className="text-sm sm:text-lg font-extrabold text-slate-950 flex items-center gap-2">
-            <span className="w-7 h-7 rounded-lg bg-blue-50 flex items-center justify-center text-base">
-              {category.emoji}
-            </span>
             <span>{category.title}</span>
             <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600">
               {skills.length}
             </span>
           </h2>
 
-          <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-4">
-            {skills.map((skill) => (
-              <div
-                key={skill.id}
-                onClick={() => onSelectSkill(skill, category)}
-                className="group cursor-pointer rounded-2xl border border-slate-200/90 bg-white p-3 sm:p-4 hover:border-[#0066ff] hover:shadow-md transition-all flex flex-col justify-between gap-2.5"
-              >
-                <div className="space-y-1">
-                  <h3 className="text-xs sm:text-sm font-extrabold text-slate-950 leading-snug line-clamp-2 group-hover:text-[#0066ff] transition-colors">
-                    {skill.name}
-                  </h3>
-                  <p className="text-[11px] sm:text-xs text-slate-500 leading-snug line-clamp-2">
-                    {skill.shortDesc}
-                  </p>
-                </div>
-
-                <div className="pt-2 border-t border-slate-100 flex items-end justify-between gap-1.5">
-                  <div>
-                    <p className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                      From / day
-                    </p>
-                    <p className="text-xs sm:text-sm font-extrabold text-[#11a800]">
-                      {formatCurrency(skill.dailyRateMin)}
-                    </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+            {skills.map((skill, idx) => {
+              const thumb = SECTOR_THUMBNAILS[idx % SECTOR_THUMBNAILS.length];
+              return (
+                <div
+                  key={skill.id}
+                  onClick={() => onSelectSkill(skill, category)}
+                  className="group cursor-pointer rounded-2xl border border-slate-200/90 bg-white overflow-hidden hover:border-[#0066ff] hover:shadow-md transition-all flex items-stretch min-h-[100px]"
+                >
+                  <div className="w-24 sm:w-28 shrink-0 bg-slate-100 overflow-hidden">
+                    <img
+                      src={thumb}
+                      alt={skill.name}
+                      loading="eager"
+                      decoding="async"
+                      className="w-full h-full object-cover"
+                    />
                   </div>
-                  <span className="inline-flex items-center gap-0.5 rounded-xl bg-blue-50 group-hover:bg-[#0066ff] px-2.5 py-1.5 text-[11px] font-extrabold text-[#0066ff] group-hover:text-white transition-colors shrink-0">
-                    Book <ChevronRight size={12} />
-                  </span>
+                  <div className="flex-1 p-3.5 flex flex-col justify-between gap-2 min-w-0">
+                    <div className="space-y-0.5">
+                      <h3 className="text-xs sm:text-sm font-extrabold text-slate-950 leading-snug line-clamp-1 group-hover:text-[#0066ff] transition-colors">
+                        {skill.name}
+                      </h3>
+                      <p className="text-[11px] sm:text-xs text-slate-500 leading-snug line-clamp-2">
+                        {skill.shortDesc}
+                      </p>
+                    </div>
+
+                    <div className="pt-1.5 border-t border-slate-100 flex items-center justify-between gap-2">
+                      <span className="text-xs sm:text-sm font-extrabold text-[#11a800]">
+                        {formatCurrency(skill.dailyRateMin)}/day
+                      </span>
+                      <span className="rounded-xl bg-blue-50 group-hover:bg-[#0066ff] px-3 py-1 text-[11px] font-extrabold text-[#0066ff] group-hover:text-white transition-colors shrink-0">
+                        Book
+                      </span>
+                    </div>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </section>
       ))}
