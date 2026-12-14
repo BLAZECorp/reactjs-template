@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import {
   BadgeCheck,
+  Blocks,
   Calendar,
   ChevronRight,
   Receipt,
@@ -10,6 +11,7 @@ import {
 import { PageContainer } from '@/components/layout';
 import { useAppSelector } from '@/store/hooks';
 import { cn, formatCurrency } from '@/lib/utils';
+import { getBuilderProject } from '@/features/builder/api/builder.api';
 import { HIRE_CATEGORIES } from '../data/hire.data';
 import { HireHeroSection, type HireRateModeFilter } from '../components/HireHeroSection';
 import { HireCategoryStrip } from '../components/HireCategoryStrip';
@@ -47,10 +49,16 @@ const PROMO_BANNERS = [
   },
 ] as const;
 
-export const HireView: React.FC = () => {
+export const HireView: React.FC<{ projectId?: string }> = ({ projectId }) => {
   const isAuthenticated = useAppSelector((s) => s.auth.isAuthenticated);
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategoryId, setSelectedCategoryId] = useState('all');
+  const [selectedCategoryId, setSelectedCategoryId] = useState(projectId ? 'construction' : 'all');
+
+  const { data: attachedProject } = useQuery({
+    queryKey: ['builder', 'project', projectId],
+    queryFn: () => getBuilderProject(projectId!),
+    enabled: Boolean(projectId && isAuthenticated),
+  });
   const [rateModeFilter, setRateModeFilter] = useState<HireRateModeFilter>('ALL');
   const [activePromoIdx, setActivePromoIdx] = useState(0);
   const [modalState, setModalState] = useState<{
@@ -123,6 +131,52 @@ export const HireView: React.FC = () => {
       />
 
       <PageContainer className="py-4 sm:py-6 space-y-5 sm:space-y-6">
+        {attachedProject && (
+          <div className="rounded-3xl border border-blue-200 bg-gradient-to-r from-blue-50 to-sky-50 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
+            <div className="flex items-center gap-3.5">
+              {attachedProject.thumbnailUrl ? (
+                <img
+                  src={attachedProject.thumbnailUrl}
+                  alt={attachedProject.title}
+                  className="w-16 h-16 rounded-2xl object-cover border border-blue-200 shrink-0"
+                />
+              ) : (
+                <div className="w-14 h-14 rounded-2xl bg-[#0066ff] text-white flex items-center justify-center shrink-0">
+                  <Blocks size={24} />
+                </div>
+              )}
+              <div className="space-y-0.5">
+                <p className="text-[11px] font-black uppercase tracking-wider text-[#0066ff]">
+                  Attached 3D Blueprint
+                </p>
+                <h3 className="text-sm sm:text-base font-black text-slate-950">
+                  {attachedProject.title}
+                </h3>
+                <p className="text-xs text-slate-600">
+                  Est.{' '}
+                  <span className="font-extrabold text-slate-900">
+                    {formatCurrency(
+                      attachedProject.estimatedMaterialPhp + attachedProject.estimatedLaborPhp
+                    )}
+                  </span>{' '}
+                  ({formatCurrency(attachedProject.estimatedLaborPhp)} wages •{' '}
+                  {attachedProject.estimatedDays}d)
+                  {attachedProject.bomSummary
+                    ? ` • ${attachedProject.bomSummary.cementBags} cement bags, ${attachedProject.bomSummary.chbPcs} CHB`
+                    : ''}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => handleOpenBookingModal()}
+              className="px-4 py-2.5 rounded-xl bg-[#0066ff] hover:bg-[#0052cc] text-white text-xs font-black shrink-0"
+            >
+              Book Pros for Blueprint
+            </button>
+          </div>
+        )}
+
         {/* Sector Tabs */}
         <HireCategoryStrip
           categories={HIRE_CATEGORIES}
