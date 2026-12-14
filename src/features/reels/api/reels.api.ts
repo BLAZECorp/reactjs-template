@@ -170,3 +170,23 @@ export async function sendWatchHeartbeat(
   >('/reels/watch-heartbeat', { reelId, watchedDeltaSec });
   return res.data.data;
 }
+
+export async function fetchMyReels(): Promise<ReelItem[]> {
+  const res = await httpClient.get<ApiResponse<ReelItem[]>>('/reels/mine');
+  return res.data.data;
+}
+
+export async function updateMyReel(
+  reelId: string,
+  payload: { caption?: string | null; description?: string | null; tags?: string[] }
+): Promise<ReelItem> {
+  const res = await httpClient.patch<ApiResponse<ReelItem>>(`/reels/${reelId}`, payload);
+  return res.data.data;
+}
+
+export async function deleteMyReel(reelId: string): Promise<{ deleted: boolean; id: string }> {
+  const res = await httpClient.delete<ApiResponse<{ deleted: boolean; id: string }>>(
+    `/reels/${reelId}`
+  );
+  return res.data.data;
+}
