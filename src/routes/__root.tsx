@@ -19,6 +19,17 @@ function RootLayout() {
   const isAuthenticated = useAppSelector((s) => s.auth.isAuthenticated);
   const isLoggedInHome = isAuthenticated && pathname === '/';
   const isReelsPage = pathname === '/reels';
+  const isBuilderStudio = pathname.startsWith('/builder/studio');
+
+  if (isBuilderStudio) {
+    return (
+      <div className="min-h-screen bg-slate-950 text-white">
+        <ErrorBoundary>
+          <Outlet />
+        </ErrorBoundary>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-[#f8fafc] text-slate-900">

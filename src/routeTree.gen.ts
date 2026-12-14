@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AccountRouteImport } from './routes/account'
+import { Route as BuilderRouteImport } from './routes/builder'
 import { Route as CartRouteImport } from './routes/cart'
 import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as FoodRouteImport } from './routes/food'
@@ -36,6 +37,7 @@ import { Route as RegisterActivateRouteImport } from './routes/register/activate
 import { Route as RegisterMerchantRouteImport } from './routes/register/merchant'
 import { Route as RegisterRiderRouteImport } from './routes/register/rider'
 import { Route as RegisterStatusRouteImport } from './routes/register/status'
+import { Route as BuilderStudioProjectIdRouteImport } from './routes/builder_.studio.$projectId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -45,6 +47,11 @@ const IndexRoute = IndexRouteImport.update({
 const AccountRoute = AccountRouteImport.update({
   id: '/account',
   path: '/account',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BuilderRoute = BuilderRouteImport.update({
+  id: '/builder',
+  path: '/builder',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CartRoute = CartRouteImport.update({
@@ -173,10 +180,16 @@ const RegisterStatusRoute = RegisterStatusRouteImport.update({
   path: '/register/status',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BuilderStudioProjectIdRoute = BuilderStudioProjectIdRouteImport.update({
+  id: '/builder_/studio/$projectId',
+  path: '/builder/studio/$projectId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/account': typeof AccountRoute
+  '/builder': typeof BuilderRoute
   '/cart': typeof CartRoute
   '/checkout': typeof CheckoutRoute
   '/food': typeof FoodRoute
@@ -202,10 +215,12 @@ export interface FileRoutesByFullPath {
   '/register/merchant': typeof RegisterMerchantRoute
   '/register/rider': typeof RegisterRiderRoute
   '/register/status': typeof RegisterStatusRoute
+  '/builder/studio/$projectId': typeof BuilderStudioProjectIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/account': typeof AccountRoute
+  '/builder': typeof BuilderRoute
   '/cart': typeof CartRoute
   '/checkout': typeof CheckoutRoute
   '/food': typeof FoodRoute
@@ -231,11 +246,13 @@ export interface FileRoutesByTo {
   '/register/merchant': typeof RegisterMerchantRoute
   '/register/rider': typeof RegisterRiderRoute
   '/register/status': typeof RegisterStatusRoute
+  '/builder/studio/$projectId': typeof BuilderStudioProjectIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/account': typeof AccountRoute
+  '/builder': typeof BuilderRoute
   '/cart': typeof CartRoute
   '/checkout': typeof CheckoutRoute
   '/food': typeof FoodRoute
@@ -261,12 +278,14 @@ export interface FileRoutesById {
   '/register/merchant': typeof RegisterMerchantRoute
   '/register/rider': typeof RegisterRiderRoute
   '/register/status': typeof RegisterStatusRoute
+  '/builder_/studio/$projectId': typeof BuilderStudioProjectIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/account'
+    | '/builder'
     | '/cart'
     | '/checkout'
     | '/food'
@@ -292,10 +311,12 @@ export interface FileRouteTypes {
     | '/register/merchant'
     | '/register/rider'
     | '/register/status'
+    | '/builder/studio/$projectId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/account'
+    | '/builder'
     | '/cart'
     | '/checkout'
     | '/food'
@@ -321,10 +342,12 @@ export interface FileRouteTypes {
     | '/register/merchant'
     | '/register/rider'
     | '/register/status'
+    | '/builder/studio/$projectId'
   id:
     | '__root__'
     | '/'
     | '/account'
+    | '/builder'
     | '/cart'
     | '/checkout'
     | '/food'
@@ -350,11 +373,13 @@ export interface FileRouteTypes {
     | '/register/merchant'
     | '/register/rider'
     | '/register/status'
+    | '/builder_/studio/$projectId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AccountRoute: typeof AccountRoute
+  BuilderRoute: typeof BuilderRoute
   CartRoute: typeof CartRoute
   CheckoutRoute: typeof CheckoutRoute
   FoodRoute: typeof FoodRoute
@@ -380,6 +405,7 @@ export interface RootRouteChildren {
   RegisterMerchantRoute: typeof RegisterMerchantRoute
   RegisterRiderRoute: typeof RegisterRiderRoute
   RegisterStatusRoute: typeof RegisterStatusRoute
+  BuilderStudioProjectIdRoute: typeof BuilderStudioProjectIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -396,6 +422,13 @@ declare module '@tanstack/react-router' {
       path: '/account'
       fullPath: '/account'
       preLoaderRoute: typeof AccountRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/builder': {
+      id: '/builder'
+      path: '/builder'
+      fullPath: '/builder'
+      preLoaderRoute: typeof BuilderRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/cart': {
@@ -573,12 +606,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RegisterStatusRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/builder_/studio/$projectId': {
+      id: '/builder_/studio/$projectId'
+      path: '/builder/studio/$projectId'
+      fullPath: '/builder/studio/$projectId'
+      preLoaderRoute: typeof BuilderStudioProjectIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AccountRoute: AccountRoute,
+  BuilderRoute: BuilderRoute,
   CartRoute: CartRoute,
   CheckoutRoute: CheckoutRoute,
   FoodRoute: FoodRoute,
@@ -604,6 +645,7 @@ const rootRouteChildren: RootRouteChildren = {
   RegisterMerchantRoute: RegisterMerchantRoute,
   RegisterRiderRoute: RegisterRiderRoute,
   RegisterStatusRoute: RegisterStatusRoute,
+  BuilderStudioProjectIdRoute: BuilderStudioProjectIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
