@@ -10,43 +10,376 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as DashboardRouteImport } from './routes/dashboard'
+import { Route as AccountRouteImport } from './routes/account'
+import { Route as CartRouteImport } from './routes/cart'
+import { Route as CheckoutRouteImport } from './routes/checkout'
+import { Route as FoodRouteImport } from './routes/food'
+import { Route as HireRouteImport } from './routes/hire'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as NotificationsRouteImport } from './routes/notifications'
+import { Route as OrdersRouteImport } from './routes/orders'
+import { Route as PackagesRouteImport } from './routes/packages'
+import { Route as ReelsRouteImport } from './routes/reels'
+import { Route as ReferralsRouteImport } from './routes/referrals'
+import { Route as RidesRouteImport } from './routes/rides'
+import { Route as SearchRouteImport } from './routes/search'
+import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as SignupRouteImport } from './routes/signup'
+import { Route as SupermallRouteImport } from './routes/supermall'
+import { Route as CartReviewPaymentRouteImport } from './routes/cart_.review-payment'
+import { Route as FoodStoreSlugRouteImport } from './routes/food_.$storeSlug'
+import { Route as HireBookingIdRouteImport } from './routes/hire_.$bookingId'
+import { Route as OrdersOrderIdRouteImport } from './routes/orders_.$orderId'
+import { Route as PayTransactionIdRouteImport } from './routes/pay.$transactionId'
+import { Route as ReferralsDownlinesHistoryRouteImport } from './routes/referrals_.downlines-history'
+import { Route as RegisterActivateRouteImport } from './routes/register/activate'
+import { Route as RegisterMerchantRouteImport } from './routes/register/merchant'
+import { Route as RegisterRiderRouteImport } from './routes/register/rider'
+import { Route as RegisterStatusRouteImport } from './routes/register/status'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const DashboardRoute = DashboardRouteImport.update({
-  id: '/dashboard',
-  path: '/dashboard',
+const AccountRoute = AccountRouteImport.update({
+  id: '/account',
+  path: '/account',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CartRoute = CartRouteImport.update({
+  id: '/cart',
+  path: '/cart',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CheckoutRoute = CheckoutRouteImport.update({
+  id: '/checkout',
+  path: '/checkout',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FoodRoute = FoodRouteImport.update({
+  id: '/food',
+  path: '/food',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HireRoute = HireRouteImport.update({
+  id: '/hire',
+  path: '/hire',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NotificationsRoute = NotificationsRouteImport.update({
+  id: '/notifications',
+  path: '/notifications',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OrdersRoute = OrdersRouteImport.update({
+  id: '/orders',
+  path: '/orders',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PackagesRoute = PackagesRouteImport.update({
+  id: '/packages',
+  path: '/packages',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReelsRoute = ReelsRouteImport.update({
+  id: '/reels',
+  path: '/reels',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReferralsRoute = ReferralsRouteImport.update({
+  id: '/referrals',
+  path: '/referrals',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RidesRoute = RidesRouteImport.update({
+  id: '/rides',
+  path: '/rides',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SearchRoute = SearchRouteImport.update({
+  id: '/search',
+  path: '/search',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsRoute = SettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SignupRoute = SignupRouteImport.update({
+  id: '/signup',
+  path: '/signup',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SupermallRoute = SupermallRouteImport.update({
+  id: '/supermall',
+  path: '/supermall',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CartReviewPaymentRoute = CartReviewPaymentRouteImport.update({
+  id: '/cart_/review-payment',
+  path: '/cart/review-payment',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FoodStoreSlugRoute = FoodStoreSlugRouteImport.update({
+  id: '/food_/$storeSlug',
+  path: '/food/$storeSlug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HireBookingIdRoute = HireBookingIdRouteImport.update({
+  id: '/hire_/$bookingId',
+  path: '/hire/$bookingId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OrdersOrderIdRoute = OrdersOrderIdRouteImport.update({
+  id: '/orders_/$orderId',
+  path: '/orders/$orderId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PayTransactionIdRoute = PayTransactionIdRouteImport.update({
+  id: '/pay/$transactionId',
+  path: '/pay/$transactionId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReferralsDownlinesHistoryRoute =
+  ReferralsDownlinesHistoryRouteImport.update({
+    id: '/referrals_/downlines-history',
+    path: '/referrals/downlines-history',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const RegisterActivateRoute = RegisterActivateRouteImport.update({
+  id: '/register/activate',
+  path: '/register/activate',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RegisterMerchantRoute = RegisterMerchantRouteImport.update({
+  id: '/register/merchant',
+  path: '/register/merchant',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RegisterRiderRoute = RegisterRiderRouteImport.update({
+  id: '/register/rider',
+  path: '/register/rider',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RegisterStatusRoute = RegisterStatusRouteImport.update({
+  id: '/register/status',
+  path: '/register/status',
   getParentRoute: () => rootRouteImport,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/dashboard': typeof DashboardRoute
+  '/account': typeof AccountRoute
+  '/cart': typeof CartRoute
+  '/checkout': typeof CheckoutRoute
+  '/food': typeof FoodRoute
+  '/hire': typeof HireRoute
+  '/login': typeof LoginRoute
+  '/notifications': typeof NotificationsRoute
+  '/orders': typeof OrdersRoute
+  '/packages': typeof PackagesRoute
+  '/reels': typeof ReelsRoute
+  '/referrals': typeof ReferralsRoute
+  '/rides': typeof RidesRoute
+  '/search': typeof SearchRoute
+  '/settings': typeof SettingsRoute
+  '/signup': typeof SignupRoute
+  '/supermall': typeof SupermallRoute
+  '/cart/review-payment': typeof CartReviewPaymentRoute
+  '/food/$storeSlug': typeof FoodStoreSlugRoute
+  '/hire/$bookingId': typeof HireBookingIdRoute
+  '/orders/$orderId': typeof OrdersOrderIdRoute
+  '/pay/$transactionId': typeof PayTransactionIdRoute
+  '/referrals/downlines-history': typeof ReferralsDownlinesHistoryRoute
+  '/register/activate': typeof RegisterActivateRoute
+  '/register/merchant': typeof RegisterMerchantRoute
+  '/register/rider': typeof RegisterRiderRoute
+  '/register/status': typeof RegisterStatusRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/dashboard': typeof DashboardRoute
+  '/account': typeof AccountRoute
+  '/cart': typeof CartRoute
+  '/checkout': typeof CheckoutRoute
+  '/food': typeof FoodRoute
+  '/hire': typeof HireRoute
+  '/login': typeof LoginRoute
+  '/notifications': typeof NotificationsRoute
+  '/orders': typeof OrdersRoute
+  '/packages': typeof PackagesRoute
+  '/reels': typeof ReelsRoute
+  '/referrals': typeof ReferralsRoute
+  '/rides': typeof RidesRoute
+  '/search': typeof SearchRoute
+  '/settings': typeof SettingsRoute
+  '/signup': typeof SignupRoute
+  '/supermall': typeof SupermallRoute
+  '/cart/review-payment': typeof CartReviewPaymentRoute
+  '/food/$storeSlug': typeof FoodStoreSlugRoute
+  '/hire/$bookingId': typeof HireBookingIdRoute
+  '/orders/$orderId': typeof OrdersOrderIdRoute
+  '/pay/$transactionId': typeof PayTransactionIdRoute
+  '/referrals/downlines-history': typeof ReferralsDownlinesHistoryRoute
+  '/register/activate': typeof RegisterActivateRoute
+  '/register/merchant': typeof RegisterMerchantRoute
+  '/register/rider': typeof RegisterRiderRoute
+  '/register/status': typeof RegisterStatusRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/dashboard': typeof DashboardRoute
+  '/account': typeof AccountRoute
+  '/cart': typeof CartRoute
+  '/checkout': typeof CheckoutRoute
+  '/food': typeof FoodRoute
+  '/hire': typeof HireRoute
+  '/login': typeof LoginRoute
+  '/notifications': typeof NotificationsRoute
+  '/orders': typeof OrdersRoute
+  '/packages': typeof PackagesRoute
+  '/reels': typeof ReelsRoute
+  '/referrals': typeof ReferralsRoute
+  '/rides': typeof RidesRoute
+  '/search': typeof SearchRoute
+  '/settings': typeof SettingsRoute
+  '/signup': typeof SignupRoute
+  '/supermall': typeof SupermallRoute
+  '/cart_/review-payment': typeof CartReviewPaymentRoute
+  '/food_/$storeSlug': typeof FoodStoreSlugRoute
+  '/hire_/$bookingId': typeof HireBookingIdRoute
+  '/orders_/$orderId': typeof OrdersOrderIdRoute
+  '/pay/$transactionId': typeof PayTransactionIdRoute
+  '/referrals_/downlines-history': typeof ReferralsDownlinesHistoryRoute
+  '/register/activate': typeof RegisterActivateRoute
+  '/register/merchant': typeof RegisterMerchantRoute
+  '/register/rider': typeof RegisterRiderRoute
+  '/register/status': typeof RegisterStatusRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/dashboard'
+  fullPaths:
+    | '/'
+    | '/account'
+    | '/cart'
+    | '/checkout'
+    | '/food'
+    | '/hire'
+    | '/login'
+    | '/notifications'
+    | '/orders'
+    | '/packages'
+    | '/reels'
+    | '/referrals'
+    | '/rides'
+    | '/search'
+    | '/settings'
+    | '/signup'
+    | '/supermall'
+    | '/cart/review-payment'
+    | '/food/$storeSlug'
+    | '/hire/$bookingId'
+    | '/orders/$orderId'
+    | '/pay/$transactionId'
+    | '/referrals/downlines-history'
+    | '/register/activate'
+    | '/register/merchant'
+    | '/register/rider'
+    | '/register/status'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/dashboard'
-  id: '__root__' | '/' | '/dashboard'
+  to:
+    | '/'
+    | '/account'
+    | '/cart'
+    | '/checkout'
+    | '/food'
+    | '/hire'
+    | '/login'
+    | '/notifications'
+    | '/orders'
+    | '/packages'
+    | '/reels'
+    | '/referrals'
+    | '/rides'
+    | '/search'
+    | '/settings'
+    | '/signup'
+    | '/supermall'
+    | '/cart/review-payment'
+    | '/food/$storeSlug'
+    | '/hire/$bookingId'
+    | '/orders/$orderId'
+    | '/pay/$transactionId'
+    | '/referrals/downlines-history'
+    | '/register/activate'
+    | '/register/merchant'
+    | '/register/rider'
+    | '/register/status'
+  id:
+    | '__root__'
+    | '/'
+    | '/account'
+    | '/cart'
+    | '/checkout'
+    | '/food'
+    | '/hire'
+    | '/login'
+    | '/notifications'
+    | '/orders'
+    | '/packages'
+    | '/reels'
+    | '/referrals'
+    | '/rides'
+    | '/search'
+    | '/settings'
+    | '/signup'
+    | '/supermall'
+    | '/cart_/review-payment'
+    | '/food_/$storeSlug'
+    | '/hire_/$bookingId'
+    | '/orders_/$orderId'
+    | '/pay/$transactionId'
+    | '/referrals_/downlines-history'
+    | '/register/activate'
+    | '/register/merchant'
+    | '/register/rider'
+    | '/register/status'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  DashboardRoute: typeof DashboardRoute
+  AccountRoute: typeof AccountRoute
+  CartRoute: typeof CartRoute
+  CheckoutRoute: typeof CheckoutRoute
+  FoodRoute: typeof FoodRoute
+  HireRoute: typeof HireRoute
+  LoginRoute: typeof LoginRoute
+  NotificationsRoute: typeof NotificationsRoute
+  OrdersRoute: typeof OrdersRoute
+  PackagesRoute: typeof PackagesRoute
+  ReelsRoute: typeof ReelsRoute
+  ReferralsRoute: typeof ReferralsRoute
+  RidesRoute: typeof RidesRoute
+  SearchRoute: typeof SearchRoute
+  SettingsRoute: typeof SettingsRoute
+  SignupRoute: typeof SignupRoute
+  SupermallRoute: typeof SupermallRoute
+  CartReviewPaymentRoute: typeof CartReviewPaymentRoute
+  FoodStoreSlugRoute: typeof FoodStoreSlugRoute
+  HireBookingIdRoute: typeof HireBookingIdRoute
+  OrdersOrderIdRoute: typeof OrdersOrderIdRoute
+  PayTransactionIdRoute: typeof PayTransactionIdRoute
+  ReferralsDownlinesHistoryRoute: typeof ReferralsDownlinesHistoryRoute
+  RegisterActivateRoute: typeof RegisterActivateRoute
+  RegisterMerchantRoute: typeof RegisterMerchantRoute
+  RegisterRiderRoute: typeof RegisterRiderRoute
+  RegisterStatusRoute: typeof RegisterStatusRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -58,11 +391,186 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/dashboard': {
-      id: '/dashboard'
-      path: '/dashboard'
-      fullPath: '/dashboard'
-      preLoaderRoute: typeof DashboardRouteImport
+    '/account': {
+      id: '/account'
+      path: '/account'
+      fullPath: '/account'
+      preLoaderRoute: typeof AccountRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cart': {
+      id: '/cart'
+      path: '/cart'
+      fullPath: '/cart'
+      preLoaderRoute: typeof CartRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/checkout': {
+      id: '/checkout'
+      path: '/checkout'
+      fullPath: '/checkout'
+      preLoaderRoute: typeof CheckoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/food': {
+      id: '/food'
+      path: '/food'
+      fullPath: '/food'
+      preLoaderRoute: typeof FoodRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/hire': {
+      id: '/hire'
+      path: '/hire'
+      fullPath: '/hire'
+      preLoaderRoute: typeof HireRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/notifications': {
+      id: '/notifications'
+      path: '/notifications'
+      fullPath: '/notifications'
+      preLoaderRoute: typeof NotificationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/orders': {
+      id: '/orders'
+      path: '/orders'
+      fullPath: '/orders'
+      preLoaderRoute: typeof OrdersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/packages': {
+      id: '/packages'
+      path: '/packages'
+      fullPath: '/packages'
+      preLoaderRoute: typeof PackagesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reels': {
+      id: '/reels'
+      path: '/reels'
+      fullPath: '/reels'
+      preLoaderRoute: typeof ReelsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/referrals': {
+      id: '/referrals'
+      path: '/referrals'
+      fullPath: '/referrals'
+      preLoaderRoute: typeof ReferralsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/rides': {
+      id: '/rides'
+      path: '/rides'
+      fullPath: '/rides'
+      preLoaderRoute: typeof RidesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/search': {
+      id: '/search'
+      path: '/search'
+      fullPath: '/search'
+      preLoaderRoute: typeof SearchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/signup': {
+      id: '/signup'
+      path: '/signup'
+      fullPath: '/signup'
+      preLoaderRoute: typeof SignupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/supermall': {
+      id: '/supermall'
+      path: '/supermall'
+      fullPath: '/supermall'
+      preLoaderRoute: typeof SupermallRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cart_/review-payment': {
+      id: '/cart_/review-payment'
+      path: '/cart/review-payment'
+      fullPath: '/cart/review-payment'
+      preLoaderRoute: typeof CartReviewPaymentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/food_/$storeSlug': {
+      id: '/food_/$storeSlug'
+      path: '/food/$storeSlug'
+      fullPath: '/food/$storeSlug'
+      preLoaderRoute: typeof FoodStoreSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/hire_/$bookingId': {
+      id: '/hire_/$bookingId'
+      path: '/hire/$bookingId'
+      fullPath: '/hire/$bookingId'
+      preLoaderRoute: typeof HireBookingIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/orders_/$orderId': {
+      id: '/orders_/$orderId'
+      path: '/orders/$orderId'
+      fullPath: '/orders/$orderId'
+      preLoaderRoute: typeof OrdersOrderIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pay/$transactionId': {
+      id: '/pay/$transactionId'
+      path: '/pay/$transactionId'
+      fullPath: '/pay/$transactionId'
+      preLoaderRoute: typeof PayTransactionIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/referrals_/downlines-history': {
+      id: '/referrals_/downlines-history'
+      path: '/referrals/downlines-history'
+      fullPath: '/referrals/downlines-history'
+      preLoaderRoute: typeof ReferralsDownlinesHistoryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/register/activate': {
+      id: '/register/activate'
+      path: '/register/activate'
+      fullPath: '/register/activate'
+      preLoaderRoute: typeof RegisterActivateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/register/merchant': {
+      id: '/register/merchant'
+      path: '/register/merchant'
+      fullPath: '/register/merchant'
+      preLoaderRoute: typeof RegisterMerchantRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/register/rider': {
+      id: '/register/rider'
+      path: '/register/rider'
+      fullPath: '/register/rider'
+      preLoaderRoute: typeof RegisterRiderRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/register/status': {
+      id: '/register/status'
+      path: '/register/status'
+      fullPath: '/register/status'
+      preLoaderRoute: typeof RegisterStatusRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -70,7 +578,32 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  DashboardRoute: DashboardRoute,
+  AccountRoute: AccountRoute,
+  CartRoute: CartRoute,
+  CheckoutRoute: CheckoutRoute,
+  FoodRoute: FoodRoute,
+  HireRoute: HireRoute,
+  LoginRoute: LoginRoute,
+  NotificationsRoute: NotificationsRoute,
+  OrdersRoute: OrdersRoute,
+  PackagesRoute: PackagesRoute,
+  ReelsRoute: ReelsRoute,
+  ReferralsRoute: ReferralsRoute,
+  RidesRoute: RidesRoute,
+  SearchRoute: SearchRoute,
+  SettingsRoute: SettingsRoute,
+  SignupRoute: SignupRoute,
+  SupermallRoute: SupermallRoute,
+  CartReviewPaymentRoute: CartReviewPaymentRoute,
+  FoodStoreSlugRoute: FoodStoreSlugRoute,
+  HireBookingIdRoute: HireBookingIdRoute,
+  OrdersOrderIdRoute: OrdersOrderIdRoute,
+  PayTransactionIdRoute: PayTransactionIdRoute,
+  ReferralsDownlinesHistoryRoute: ReferralsDownlinesHistoryRoute,
+  RegisterActivateRoute: RegisterActivateRoute,
+  RegisterMerchantRoute: RegisterMerchantRoute,
+  RegisterRiderRoute: RegisterRiderRoute,
+  RegisterStatusRoute: RegisterStatusRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
