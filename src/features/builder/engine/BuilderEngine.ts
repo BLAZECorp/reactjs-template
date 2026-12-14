@@ -135,7 +135,10 @@ export class BuilderEngine {
   private raycaster = new THREE.Raycaster();
   private pointerNdc = new THREE.Vector2();
   private pointerDownPos = { x: 0, y: 0 };
+  private lastMousePos = { x: 0, y: 0 };
   private wallAnchor: { x: number; y: number; z: number } | null = null;
+  private pressedKeys = new Set<string>();
+  private lastFrameTime = performance.now();
   private rafPending = false;
   private disposed = false;
 
@@ -165,8 +168,13 @@ export class BuilderEngine {
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.08;
     this.controls.maxPolarAngle = Math.PI / 2 - 0.04;
-    this.controls.minDistance = 5;
-    this.controls.maxDistance = 48;
+    this.controls.minDistance = 3;
+    this.controls.maxDistance = 52;
+    this.controls.mouseButtons = {
+      LEFT: THREE.MOUSE.ROTATE,
+      MIDDLE: THREE.MOUSE.PAN,
+      RIGHT: THREE.MOUSE.ROTATE,
+    };
     this.controls.target.set(0, 1, 0);
     this.controls.addEventListener('change', () => this.requestRender());
 
@@ -649,6 +657,7 @@ export class BuilderEngine {
   };
 
   private onPointerMove = (e: PointerEvent) => {
+    this.lastMousePos = { x: e.clientX, y: e.clientY };
     if (e.pointerType === 'mouse') {
       const { placePos, hitPos } = this.pickTarget(e.clientX, e.clientY);
       const showPos =
@@ -669,13 +678,97 @@ export class BuilderEngine {
   };
 
   private onPointerUp = (e: PointerEvent) => {
-    // Only treat as block action if pointer didn't drag-orbit (> 6px) and is primary button
-    if (e.button !== 0) return;
     const dist = Math.hypot(e.clientX - this.pointerDownPos.x, e.clientY - this.pointerDownPos.y);
-    if (dist <= 6) {
+    if (dist > 6) return;
+
+    // Left-click: apply active tool
+    if (e.button === 0) {
       this.applyToolAt(e.clientX, e.clientY);
+      return;
+    }
+
+    // Right-click (tap without dragging): quick erase hovered block like Roblox
+    if (e.button === 2) {
+      const { hitPos } = this.pickTarget(e.clientX, e.clientY);
+      if (hitPos) {
+        this.pushUndo();
+        this.blocksMap.delete(keyOf(hitPos.x, hitPos.y, hitPos.z));
+        this.rebuildInstances();
+        this.emitChange();
+      }
     }
   };
+
+  private onContextMenu = (e: MouseEvent) => {
+    e.preventDefault();
+  };
+
+  private onKeyDown = (e: KeyboardEvent) => {
+    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+    const k = e.key.toLowerCase();
+
+    if (k === 'backspace' || k === 'delete') {
+      const { hitPos } = this.pickTarget(this.lastMousePos.x, this.lastMousePos.y);
+      if (hitPos) {
+        this.pushUndo();
+        this.blocksMap.delete(keyOf(hitPos.x, hitPos.y, hitPos.z));
+        this.rebuildInstances();
+        this.emitChange();
+      }
+      return;
+    }
+
+    if (['w', 'a', 's', 'd', 'q', 'e', 'c', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift', ' '].includes(k)) {
+      if (k === ' ') e.preventDefault();
+      this.pressedKeys.add(k);
+      this.lastFrameTime = performance.now();
+      this.requestRender();
+    }
+  };
+
+  private onKeyUp = (e: KeyboardEvent) => {
+    this.pressedKeys.delete(e.key.toLowerCase());
+  };
+
+  private onWindowBlur = () => {
+    this.pressedKeys.clear();
+  };
+
+  private applyWasdMovement(dtSec: number): boolean {
+    if (this.pressedKeys.size === 0) return false;
+
+    const speed = (this.pressedKeys.has('shift') ? 18 : 9.5) * dtSec;
+    const forward = new THREE.Vector3();
+    this.camera.getWorldDirection(forward);
+    forward.y = 0;
+    if (forward.lengthSq() > 0.0001) forward.normalize();
+
+    const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
+    const move = new THREE.Vector3();
+
+    if (this.pressedKeys.has('w') || this.pressedKeys.has('arrowup')) move.add(forward);
+    if (this.pressedKeys.has('s') || this.pressedKeys.has('arrowdown')) move.sub(forward);
+    if (this.pressedKeys.has('d') || this.pressedKeys.has('arrowright')) move.add(right);
+    if (this.pressedKeys.has('a') || this.pressedKeys.has('arrowleft')) move.sub(right);
+    if (this.pressedKeys.has('e') || this.pressedKeys.has(' ')) move.y += 1;
+    if (this.pressedKeys.has('q') || this.pressedKeys.has('c')) move.y -= 1;
+
+    if (move.lengthSq() === 0) return false;
+    move.normalize().multiplyScalar(speed);
+
+    // Keep camera & target cleanly within the site arena
+    const nextTargetX = THREE.MathUtils.clamp(this.controls.target.x + move.x, -26, 26);
+    const nextTargetZ = THREE.MathUtils.clamp(this.controls.target.z + move.z, -26, 26);
+    const nextTargetY = THREE.MathUtils.clamp(this.controls.target.y + move.y, 0, 24);
+
+    const dx = nextTargetX - this.controls.target.x;
+    const dy = nextTargetY - this.controls.target.y;
+    const dz = nextTargetZ - this.controls.target.z;
+
+    this.controls.target.set(nextTargetX, nextTargetY, nextTargetZ);
+    this.camera.position.add(new THREE.Vector3(dx, dy, dz));
+    return true;
+  }
 
   private onResize = () => {
     const w = Math.max(1, this.container.clientWidth);
@@ -691,6 +784,10 @@ export class BuilderEngine {
     dom.addEventListener('pointerdown', this.onPointerDown);
     dom.addEventListener('pointermove', this.onPointerMove);
     dom.addEventListener('pointerup', this.onPointerUp);
+    dom.addEventListener('contextmenu', this.onContextMenu);
+    window.addEventListener('keydown', this.onKeyDown);
+    window.addEventListener('keyup', this.onKeyUp);
+    window.addEventListener('blur', this.onWindowBlur);
     window.addEventListener('resize', this.onResize);
   }
 
@@ -700,9 +797,16 @@ export class BuilderEngine {
     requestAnimationFrame(() => {
       this.rafPending = false;
       if (this.disposed) return;
+      const now = performance.now();
+      const dtSec = Math.min(0.05, (now - this.lastFrameTime) / 1000);
+      this.lastFrameTime = now;
+
+      const moved = this.applyWasdMovement(dtSec);
       const changed = this.controls.update();
       this.renderer.render(this.scene, this.camera);
-      if (changed) this.requestRender();
+      if (changed || moved || this.pressedKeys.size > 0) {
+        this.requestRender();
+      }
     });
   }
 
@@ -712,6 +816,10 @@ export class BuilderEngine {
     dom.removeEventListener('pointerdown', this.onPointerDown);
     dom.removeEventListener('pointermove', this.onPointerMove);
     dom.removeEventListener('pointerup', this.onPointerUp);
+    dom.removeEventListener('contextmenu', this.onContextMenu);
+    window.removeEventListener('keydown', this.onKeyDown);
+    window.removeEventListener('keyup', this.onKeyUp);
+    window.removeEventListener('blur', this.onWindowBlur);
     window.removeEventListener('resize', this.onResize);
     this.controls.dispose();
     this.geometries.forEach((g) => g.dispose());

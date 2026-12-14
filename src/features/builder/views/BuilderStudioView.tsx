@@ -341,6 +341,11 @@ export const BuilderStudioView: React.FC<BuilderStudioViewProps> = ({ projectId 
         </div>
       </header>
 
+      {/* DESKTOP CONTROLS HINT */}
+      <div className="hidden md:flex absolute top-14 right-3 z-10 pointer-events-none px-3 py-1 rounded-full bg-slate-950/65 backdrop-blur text-[10px] font-bold text-slate-200 border border-white/10">
+        WASD Move • E/Q Up/Down • Drag Look • Left-Click Place • Right-Click Erase • Ctrl+Z Undo
+      </div>
+
       {/* STRATEGY MODE HUD */}
       {mode === 'STRATEGY' && (
         <div className="absolute top-14 left-2.5 sm:left-3 z-20 pointer-events-auto bg-slate-950/80 backdrop-blur-md text-white rounded-2xl p-2.5 border border-white/10 shadow-lg max-w-[270px] sm:max-w-xs space-y-2">
