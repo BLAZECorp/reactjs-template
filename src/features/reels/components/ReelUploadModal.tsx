@@ -1,15 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Camera,
-  Check,
+  ChevronDown,
   ChevronLeft,
   Eraser,
-  Film,
   Grid2x2,
-  Link2,
+  Hash,
   Maximize2,
   Paintbrush,
-  Pause,
   Play,
   Plus,
   Scissors,
@@ -59,7 +57,7 @@ interface GalleryItem {
 type StudioStep = 'picker' | 'editor' | 'details';
 type ActiveTool = 'none' | 'cut' | 'doodle' | 'text' | 'filter';
 
-const DOODLE_COLORS = ['#ffffff', '#0066ff', '#ef4444', '#facc15', '#22c55e', '#ec4899', '#000000'];
+const DOODLE_COLORS = ['#ffffff', '#000000', '#1877f2', '#ef4444', '#facc15', '#22c55e', '#ec4899'];
 
 export const ReelUploadModal: React.FC<ReelUploadModalProps> = ({
   open,
@@ -71,10 +69,9 @@ export const ReelUploadModal: React.FC<ReelUploadModalProps> = ({
   const [gallery, setGallery] = useState<GalleryItem[]>([]);
   const [collageMode, setCollageMode] = useState(false);
   const [collageIds, setCollageIds] = useState<string[]>([]);
-  const [showUrlMode, setShowUrlMode] = useState(false);
 
   // Active editor state
-  const [mode, setMode] = useState<'VIDEO' | 'IMAGE' | 'COLLAGE' | 'TEXT' | 'URL'>('IMAGE');
+  const [mode, setMode] = useState<'VIDEO' | 'IMAGE' | 'COLLAGE' | 'TEXT'>('IMAGE');
   const [selectedItem, setSelectedItem] = useState<GalleryItem | null>(null);
   const [selectedCollageItems, setSelectedCollageItems] = useState<GalleryItem[]>([]);
   const [textGradientIdx, setTextGradientIdx] = useState(0);
@@ -96,16 +93,11 @@ export const ReelUploadModal: React.FC<ReelUploadModalProps> = ({
   const [doodleColor, setDoodleColor] = useState('#ffffff');
   const [doodleSize, setDoodleSize] = useState(5);
   const drawingRef = useRef(false);
-  const stageRef = useRef<HTMLDivElement | null>(null);
   const doodleCanvasRef = useRef<HTMLCanvasElement | null>(null);
-
   const [textOverlay, setTextOverlay] = useState<TextOverlayItem | null>(null);
 
-  // URL & Details
-  const [externalMediaType, setExternalMediaType] = useState<'VIDEO' | 'IMAGE'>('VIDEO');
-  const [externalUrl, setExternalUrl] = useState('');
+  // Share details
   const [caption, setCaption] = useState('');
-  const [description, setDescription] = useState('');
   const [tagsRaw, setTagsRaw] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [progressLabel, setProgressLabel] = useState('');
@@ -118,7 +110,6 @@ export const ReelUploadModal: React.FC<ReelUploadModalProps> = ({
     [filterId]
   );
 
-  // Clean up object URLs on unmount
   useEffect(() => {
     return () => {
       gallery.forEach((g) => URL.revokeObjectURL(g.url));
@@ -126,7 +117,6 @@ export const ReelUploadModal: React.FC<ReelUploadModalProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Redraw doodle preview canvas whenever strokes or stage resize
   useEffect(() => {
     const canvas = doodleCanvasRef.current;
     if (!canvas) return;
@@ -172,11 +162,8 @@ export const ReelUploadModal: React.FC<ReelUploadModalProps> = ({
     setStep('picker');
     setCollageMode(false);
     setCollageIds([]);
-    setShowUrlMode(false);
     setCaption('');
-    setDescription('');
     setTagsRaw('');
-    setExternalUrl('');
     onClose();
   };
 
@@ -186,7 +173,7 @@ export const ReelUploadModal: React.FC<ReelUploadModalProps> = ({
 
     for (const file of Array.from(fileList)) {
       if (file.size > MAX_UPLOAD_BYTES) {
-        toast.error(`"${file.name}" exceeds 20 MB limit.`);
+        toast.error(`"${file.name}" is over 20 MB.`);
         continue;
       }
       const kind: 'VIDEO' | 'IMAGE' = file.type.startsWith('video/') ? 'VIDEO' : 'IMAGE';
@@ -244,7 +231,7 @@ export const ReelUploadModal: React.FC<ReelUploadModalProps> = ({
     setCollageIds((prev) => {
       if (prev.includes(item.id)) return prev.filter((id) => id !== item.id);
       if (prev.length >= 4) {
-        toast.info('Select up to 4 photos for a collage.');
+        toast.info('Select up to 4 photos.');
         return prev;
       }
       return [...prev, item.id];
@@ -255,10 +242,7 @@ export const ReelUploadModal: React.FC<ReelUploadModalProps> = ({
     const items = collageIds
       .map((id) => gallery.find((g) => g.id === id))
       .filter((g): g is GalleryItem => Boolean(g));
-    if (items.length < 2) {
-      toast.error('Select at least 2 photos for a collage.');
-      return;
-    }
+    if (items.length < 2) return;
     resetEditorTools();
     setMode('COLLAGE');
     setSelectedItem(null);
@@ -272,7 +256,7 @@ export const ReelUploadModal: React.FC<ReelUploadModalProps> = ({
     setSelectedItem(null);
     setSelectedCollageItems([]);
     setTextOverlay({
-      text: 'Your story starts here...',
+      text: '',
       color: '#ffffff',
       bgColor: 'transparent',
       yRatio: 0.5,
@@ -281,7 +265,6 @@ export const ReelUploadModal: React.FC<ReelUploadModalProps> = ({
     setStep('editor');
   };
 
-  // Pointer drawing handlers for Doodle
   const getNormalizedPoint = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
     return {
@@ -336,11 +319,9 @@ export const ReelUploadModal: React.FC<ReelUploadModalProps> = ({
         headers: { 'Content-Type': contentType },
         body: blob,
       });
-      if (putRes.ok) {
-        return signed.publicUrl;
-      }
+      if (putRes.ok) return signed.publicUrl;
     } catch {
-      // Fallback to backend upload below
+      // Fallback to backend upload
     }
 
     const dataUri = await new Promise<string>((resolve, reject) => {
@@ -356,7 +337,7 @@ export const ReelUploadModal: React.FC<ReelUploadModalProps> = ({
   const handlePublish = async (e: React.FormEvent) => {
     e.preventDefault();
     if (quota && quota.remainingToday <= 0) {
-      toast.error(`Daily upload limit (${quota.limit}/day) reached.`);
+      toast.error(`Daily limit (${quota.limit}/day) reached.`);
       return;
     }
 
@@ -367,23 +348,9 @@ export const ReelUploadModal: React.FC<ReelUploadModalProps> = ({
       let finalImageUrl = '';
       let finalDuration: number | undefined;
 
-      if (mode === 'URL') {
-        const cleanUrl = externalUrl.trim();
-        if (!cleanUrl) {
-          toast.error('Please enter a valid media URL.');
-          setSubmitting(false);
-          return;
-        }
-        finalMediaType = externalMediaType;
-        if (externalMediaType === 'VIDEO') {
-          finalVideoUrl = cleanUrl;
-          finalImageUrl = 'https://placehold.co/720x1280/0f172a/ffffff?text=LetsGrex+Reel';
-        } else {
-          finalImageUrl = cleanUrl;
-        }
-      } else if (mode === 'VIDEO' && selectedItem) {
+      if (mode === 'VIDEO' && selectedItem) {
         finalMediaType = 'VIDEO';
-        setProgressLabel('Optimizing video clip...');
+        setProgressLabel('Optimizing...');
         const processed = await processVideoForUpload({
           file: selectedItem.file,
           videoEl: videoRef.current,
@@ -396,12 +363,12 @@ export const ReelUploadModal: React.FC<ReelUploadModalProps> = ({
           muted: isMuted,
         });
         finalDuration = processed.durationSeconds;
-        setProgressLabel('Uploading video...');
+        setProgressLabel('Uploading...');
         finalVideoUrl = await uploadBlobToStorage(processed.blob, processed.contentType, 'VIDEO');
-        finalImageUrl = 'https://placehold.co/720x1280/0f172a/ffffff?text=LetsGrex+Reel';
+        finalImageUrl = 'https://placehold.co/720x1280/0f172a/ffffff?text=LetsGrex';
       } else {
         finalMediaType = 'IMAGE';
-        setProgressLabel('Compressing to WebP...');
+        setProgressLabel('Saving...');
         const filesToRender =
           mode === 'COLLAGE'
             ? selectedCollageItems.map((i) => i.file)
@@ -417,11 +384,11 @@ export const ReelUploadModal: React.FC<ReelUploadModalProps> = ({
           strokes,
           textOverlay,
         });
-        setProgressLabel('Uploading optimized WebP...');
+        setProgressLabel('Uploading...');
         finalImageUrl = await uploadBlobToStorage(rendered.blob, rendered.contentType, 'IMAGE');
       }
 
-      setProgressLabel('Publishing reel...');
+      setProgressLabel('Sharing...');
       const tags = tagsRaw
         .split(/[\s,]+/)
         .map((t) => t.trim())
@@ -432,16 +399,15 @@ export const ReelUploadModal: React.FC<ReelUploadModalProps> = ({
         videoUrl: finalVideoUrl,
         imageUrl: finalImageUrl,
         caption: caption.trim() || undefined,
-        description: description.trim() || undefined,
-        durationSeconds: finalDuration,
         tags,
+        durationSeconds: finalDuration,
       });
 
-      toast.success('Reel published!');
+      toast.success('Reel shared!');
       onCreated(res.reel, res.quota);
       resetAllAndClose();
     } catch (err: any) {
-      toast.error(err?.response?.data?.error?.message || err?.message || 'Failed to publish reel');
+      toast.error(err?.response?.data?.error?.message || err?.message || 'Could not share reel');
     } finally {
       setSubmitting(false);
       setProgressLabel('');
@@ -449,8 +415,7 @@ export const ReelUploadModal: React.FC<ReelUploadModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-[80] bg-neutral-950 text-white flex flex-col select-none">
-      {/* Hidden native pickers */}
+    <div className="fixed inset-0 z-[80] bg-black text-white flex flex-col select-none">
       <input
         ref={fileInputRef}
         type="file"
@@ -468,38 +433,32 @@ export const ReelUploadModal: React.FC<ReelUploadModalProps> = ({
         className="hidden"
       />
 
-      {/* STEP 1: FACEBOOK-STYLE GALLERY PICKER */}
+      {/* STEP 1: FACEBOOK-STYLE CREATE REEL GALLERY */}
       {step === 'picker' && (
-        <div className="flex flex-col h-full max-w-2xl w-full mx-auto">
-          {/* Top Header */}
-          <div className="flex items-center justify-between px-4 py-3 border-b border-white/10 shrink-0">
+        <div className="flex flex-col h-full max-w-xl w-full mx-auto bg-neutral-950">
+          {/* Header */}
+          <div className="flex items-center justify-between px-4 h-14 shrink-0">
             <button
               type="button"
               onClick={resetAllAndClose}
-              className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center"
+              className="p-1.5 -ml-1.5 text-white hover:opacity-75"
               aria-label="Close"
             >
-              <X size={20} />
+              <X size={24} />
             </button>
-            <h2 className="text-base font-extrabold tracking-tight">Create reel</h2>
-            {quota ? (
-              <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#0066ff]/20 text-blue-300 border border-[#0066ff]/40">
-                {quota.remainingToday}/{quota.limit} left
-              </span>
-            ) : (
-              <div className="w-9" />
-            )}
+            <h2 className="text-[17px] font-bold">Create reel</h2>
+            <div className="w-8" />
           </div>
 
-          {/* Facebook Reels Option Pills (Above Gallery) */}
-          <div className="px-4 py-3 flex items-center gap-2.5 overflow-x-auto border-b border-white/10 shrink-0">
+          {/* Facebook Reels Top Shortcut Cards */}
+          <div className="px-3 pb-3 grid grid-cols-3 gap-2 shrink-0">
             <button
               type="button"
               onClick={() => cameraInputRef.current?.click()}
-              className="shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-neutral-900 hover:bg-neutral-800 border border-white/10 text-xs font-bold"
+              className="flex flex-col items-center justify-center gap-1.5 py-3.5 rounded-xl bg-neutral-900 active:scale-[0.98] transition"
             >
-              <Camera size={16} className="text-sky-400" />
-              Camera
+              <Camera size={22} className="text-sky-400" />
+              <span className="text-xs font-semibold">Camera</span>
             </button>
 
             <button
@@ -508,121 +467,85 @@ export const ReelUploadModal: React.FC<ReelUploadModalProps> = ({
                 setCollageMode((v) => !v);
                 setCollageIds([]);
               }}
-              className={`shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-2xl border text-xs font-bold transition ${
-                collageMode
-                  ? 'bg-[#0066ff] border-[#0066ff] text-white'
-                  : 'bg-neutral-900 hover:bg-neutral-800 border-white/10 text-white'
+              className={`flex flex-col items-center justify-center gap-1.5 py-3.5 rounded-xl active:scale-[0.98] transition ${
+                collageMode ? 'bg-[#1877f2] text-white' : 'bg-neutral-900 text-white'
               }`}
             >
-              <Grid2x2 size={16} className={collageMode ? 'text-white' : 'text-emerald-400'} />
-              Collage
+              <Grid2x2 size={22} className={collageMode ? 'text-white' : 'text-emerald-400'} />
+              <span className="text-xs font-semibold">Collage</span>
             </button>
 
             <button
               type="button"
               onClick={startTextReelEditor}
-              className="shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-neutral-900 hover:bg-neutral-800 border border-white/10 text-xs font-bold"
+              className="flex flex-col items-center justify-center gap-1.5 py-3.5 rounded-xl bg-neutral-900 active:scale-[0.98] transition"
             >
-              <Type size={16} className="text-pink-400" />
-              Text
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setShowUrlMode((v) => !v)}
-              className={`shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-2xl border text-xs font-bold ${
-                showUrlMode
-                  ? 'bg-white text-black border-white'
-                  : 'bg-neutral-900 hover:bg-neutral-800 border-white/10 text-white'
-              }`}
-            >
-              <Link2 size={16} />
-              Paste URL
+              <Type size={22} className="text-pink-400" />
+              <span className="text-xs font-semibold">Text</span>
             </button>
           </div>
 
-          {/* Optional Paste URL panel */}
-          {showUrlMode && (
-            <div className="mx-4 mt-3 p-3.5 rounded-2xl bg-neutral-900 border border-white/10 space-y-2.5 shrink-0">
-              <div className="flex gap-2">
-                {(['VIDEO', 'IMAGE'] as const).map((t) => (
-                  <button
-                    key={t}
-                    type="button"
-                    onClick={() => setExternalMediaType(t)}
-                    className={`flex-1 py-1.5 rounded-xl text-xs font-bold ${
-                      externalMediaType === t ? 'bg-[#0066ff] text-white' : 'bg-white/10 text-neutral-300'
-                    }`}
-                  >
-                    {t === 'VIDEO' ? 'Video URL' : 'Image URL'}
-                  </button>
-                ))}
-              </div>
-              <div className="flex gap-2">
-                <input
-                  type="url"
-                  value={externalUrl}
-                  onChange={(e) => setExternalUrl(e.target.value)}
-                  placeholder="https://..."
-                  className="flex-1 rounded-xl bg-neutral-950 border border-white/15 px-3 py-2 text-xs text-white focus:border-[#0066ff] focus:outline-none"
-                />
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (!externalUrl.trim()) return toast.error('Paste a URL first');
-                    setMode('URL');
-                    setStep('details');
-                  }}
-                  className="px-4 py-2 rounded-xl bg-[#0066ff] text-xs font-extrabold"
-                >
-                  Next
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* Gallery Sub-Header */}
-          <div className="px-4 py-2.5 flex items-center justify-between shrink-0">
-            <span className="text-xs font-extrabold uppercase tracking-wider text-neutral-400">
-              {collageMode ? `Pick 2–4 photos (${collageIds.length}/4)` : 'Gallery'}
-            </span>
+          {/* Recents Bar */}
+          <div className="px-3 py-2 flex items-center justify-between shrink-0">
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center gap-1.5 text-xs font-extrabold text-sky-400 hover:text-sky-300"
+              className="inline-flex items-center gap-1 text-sm font-bold text-white"
             >
-              <Plus size={15} /> Add from Phone
+              Recents <ChevronDown size={16} />
             </button>
-          </div>
 
-          {/* Phone Gallery Grid */}
-          <div className="flex-1 overflow-y-auto px-2 pb-20">
-            {gallery.length === 0 ? (
+            <div className="flex items-center gap-2">
+              {collageMode && (
+                <span className="text-xs text-neutral-400 font-medium">
+                  {collageIds.length}/4 selected
+                </span>
+              )}
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="w-full h-72 mt-2 rounded-3xl border-2 border-dashed border-white/15 bg-neutral-900/60 hover:bg-neutral-900 flex flex-col items-center justify-center gap-3 px-6 text-center transition"
+                className="px-3 py-1.5 rounded-full bg-neutral-800 hover:bg-neutral-700 text-xs font-semibold inline-flex items-center gap-1"
               >
-                <div className="w-14 h-14 rounded-full bg-[#0066ff]/20 flex items-center justify-center text-[#0066ff]">
-                  <Film size={28} />
-                </div>
-                <div>
-                  <p className="text-sm font-extrabold text-white">Select photos or videos from your gallery</p>
-                  <p className="text-xs text-neutral-400 mt-1">
-                    Images are auto-compressed to WebP (~100KB). Videos up to 20 MB.
-                  </p>
-                </div>
+                <Plus size={14} /> Add photos/videos
               </button>
+            </div>
+          </div>
+
+          {/* Edge-to-edge 3-column Phone Gallery Grid */}
+          <div className="flex-1 overflow-y-auto">
+            {gallery.length === 0 ? (
+              <div className="relative h-full">
+                {/* Native-looking blurred placeholder grid behind prompt */}
+                <div className="grid grid-cols-3 gap-[2px] opacity-25 pointer-events-none">
+                  {Array.from({ length: 12 }).map((_, i) => (
+                    <div key={i} className="aspect-[3/4] bg-neutral-800" />
+                  ))}
+                </div>
+                <div className="absolute inset-0 flex flex-col items-center justify-center px-8 text-center">
+                  <p className="text-base font-bold text-white mb-1.5">
+                    Select photos and videos
+                  </p>
+                  <p className="text-xs text-neutral-400 mb-5">
+                    Pick media from your device to preview, trim, doodle, and share.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="px-6 py-2.5 rounded-full bg-[#1877f2] hover:bg-[#166fe5] text-sm font-bold text-white"
+                  >
+                    Open Gallery
+                  </button>
+                </div>
+              </div>
             ) : (
-              <div className="grid grid-cols-3 gap-1">
-                {/* Quick Add tile */}
+              <div className="grid grid-cols-3 gap-[2px] pb-20">
+                {/* First tile: Camera */}
                 <button
                   type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="aspect-[3/4] bg-neutral-900 hover:bg-neutral-800 rounded-lg flex flex-col items-center justify-center gap-1.5 border border-white/10"
+                  onClick={() => cameraInputRef.current?.click()}
+                  className="aspect-[3/4] bg-neutral-900 flex flex-col items-center justify-center gap-1.5 text-neutral-200 hover:bg-neutral-800"
                 >
-                  <Plus size={24} className="text-sky-400" />
-                  <span className="text-[11px] font-bold text-neutral-300">Browse</span>
+                  <Camera size={24} />
                 </button>
 
                 {gallery.map((item) => {
@@ -632,7 +555,7 @@ export const ReelUploadModal: React.FC<ReelUploadModalProps> = ({
                       key={item.id}
                       type="button"
                       onClick={() => (collageMode ? toggleCollagePick(item) : openItemInEditor(item))}
-                      className="relative aspect-[3/4] bg-neutral-900 rounded-lg overflow-hidden group"
+                      className="relative aspect-[3/4] bg-neutral-900 overflow-hidden"
                     >
                       {item.kind === 'VIDEO' ? (
                         <video
@@ -646,17 +569,17 @@ export const ReelUploadModal: React.FC<ReelUploadModalProps> = ({
                       )}
 
                       {item.kind === 'VIDEO' && (
-                        <span className="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded bg-black/70 text-[10px] font-bold">
-                          {item.duration ? formatSeconds(item.duration) : 'VIDEO'}
+                        <span className="absolute bottom-1.5 right-1.5 text-[11px] font-semibold text-white drop-shadow">
+                          {item.duration ? formatSeconds(item.duration) : '0:15'}
                         </span>
                       )}
 
                       {collageMode && item.kind === 'IMAGE' && (
                         <span
-                          className={`absolute top-1.5 right-1.5 w-6 h-6 rounded-full flex items-center justify-center text-xs font-extrabold border ${
+                          className={`absolute top-2 right-2 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold border-2 ${
                             colIdx >= 0
-                              ? 'bg-[#0066ff] border-white text-white'
-                              : 'bg-black/40 border-white/70 text-transparent'
+                              ? 'bg-[#1877f2] border-white text-white'
+                              : 'bg-black/35 border-white/80 text-transparent'
                           }`}
                         >
                           {colIdx >= 0 ? colIdx + 1 : ''}
@@ -670,55 +593,84 @@ export const ReelUploadModal: React.FC<ReelUploadModalProps> = ({
           </div>
 
           {collageMode && collageIds.length >= 2 && (
-            <div className="p-4 border-t border-white/10 bg-neutral-950/95 shrink-0">
+            <div className="p-3 bg-neutral-950 border-t border-white/10 shrink-0">
               <button
                 type="button"
                 onClick={startCollageEditor}
-                className="w-full py-3 rounded-2xl bg-[#0066ff] hover:bg-[#0052cc] text-sm font-extrabold"
+                className="w-full py-3 rounded-full bg-[#1877f2] hover:bg-[#166fe5] text-sm font-bold"
               >
-                Create Collage ({collageIds.length} photos)
+                Next ({collageIds.length})
               </button>
             </div>
           )}
         </div>
       )}
 
-      {/* STEP 2: FULL-SCREEN PLAYABLE EDITOR (CUT, DOODLE, TEXT, FILTER) */}
+      {/* STEP 2: FULL-SCREEN PLAYABLE EDITOR */}
       {step === 'editor' && (
         <div className="relative flex-1 flex flex-col items-center justify-center bg-black overflow-hidden">
-          {/* Top Bar */}
-          <div className="absolute top-0 inset-x-0 z-30 flex items-center justify-between px-4 py-3 bg-gradient-to-b from-black/70 to-transparent">
-            <button
-              type="button"
-              onClick={() => setStep('picker')}
-              className="w-9 h-9 rounded-full bg-black/50 backdrop-blur flex items-center justify-center"
-              aria-label="Back to gallery"
-            >
-              <ChevronLeft size={22} />
-            </button>
+          <div className="relative w-full max-w-[430px] h-full md:h-[92dvh] md:rounded-2xl overflow-hidden bg-black flex items-center justify-center">
+            {/* Top Overlay Controls */}
+            <div className="absolute top-0 inset-x-0 z-30 flex items-center justify-between px-4 pt-3 pb-6 bg-gradient-to-b from-black/60 to-transparent">
+              {activeTool === 'doodle' || activeTool === 'text' ? (
+                <button
+                  type="button"
+                  onClick={() => setActiveTool('none')}
+                  className="px-3.5 py-1.5 rounded-full bg-white text-black text-xs font-bold"
+                >
+                  Done
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setStep('picker')}
+                  className="p-1.5 text-white drop-shadow"
+                  aria-label="Back"
+                >
+                  <ChevronLeft size={26} />
+                </button>
+              )}
 
-            {mode === 'VIDEO' && (
-              <div className="px-3 py-1 rounded-full bg-black/50 backdrop-blur text-[11px] font-bold">
-                {formatSeconds(currentTime)} / {formatSeconds(trimEnd - trimStart)}
-              </div>
-            )}
+              {activeTool === 'doodle' && (
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setStrokes((s) => s.slice(0, -1))}
+                    className="w-9 h-9 rounded-full bg-black/50 flex items-center justify-center"
+                    aria-label="Undo"
+                  >
+                    <Undo2 size={18} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setStrokes([])}
+                    className="w-9 h-9 rounded-full bg-black/50 flex items-center justify-center"
+                    aria-label="Clear"
+                  >
+                    <Eraser size={18} />
+                  </button>
+                </div>
+              )}
 
-            <button
-              type="button"
-              onClick={resetAllAndClose}
-              className="w-9 h-9 rounded-full bg-black/50 backdrop-blur flex items-center justify-center"
-              aria-label="Close"
-            >
-              <X size={20} />
-            </button>
-          </div>
+              {activeTool === 'none' && mode === 'VIDEO' && (
+                <span className="text-xs font-semibold text-white/90 drop-shadow">
+                  {formatSeconds(currentTime)} / {formatSeconds(trimEnd - trimStart)}
+                </span>
+              )}
 
-          {/* 9:16 Stage */}
-          <div
-            ref={stageRef}
-            className="relative w-full max-w-[430px] h-full max-h-[88dvh] md:rounded-2xl overflow-hidden bg-neutral-950 flex items-center justify-center"
-          >
-            {/* Media Layer */}
+              {activeTool !== 'doodle' && (
+                <button
+                  type="button"
+                  onClick={resetAllAndClose}
+                  className="p-1.5 text-white drop-shadow"
+                  aria-label="Close"
+                >
+                  <X size={24} />
+                </button>
+              )}
+            </div>
+
+            {/* Media Canvas / Video */}
             {mode === 'VIDEO' && selectedItem && (
               <video
                 ref={videoRef}
@@ -757,12 +709,8 @@ export const ReelUploadModal: React.FC<ReelUploadModalProps> = ({
             {mode === 'COLLAGE' && (
               <div
                 style={{ filter: activeFilterCss }}
-                className={`w-full h-full grid gap-1 bg-black ${
-                  selectedCollageItems.length === 2
-                    ? 'grid-rows-2'
-                    : selectedCollageItems.length === 3
-                      ? 'grid-cols-2 grid-rows-2'
-                      : 'grid-cols-2 grid-rows-2'
+                className={`w-full h-full grid gap-[3px] bg-black ${
+                  selectedCollageItems.length === 2 ? 'grid-rows-2' : 'grid-cols-2 grid-rows-2'
                 }`}
               >
                 {selectedCollageItems.map((item, idx) => (
@@ -788,33 +736,84 @@ export const ReelUploadModal: React.FC<ReelUploadModalProps> = ({
               />
             )}
 
-            {/* Video Play/Pause Center Indicator */}
-            {mode === 'VIDEO' && !isPlaying && activeTool !== 'doodle' && (
+            {/* Tap to play icon */}
+            {mode === 'VIDEO' && !isPlaying && activeTool === 'none' && (
               <button
                 type="button"
                 onClick={toggleVideoPlay}
-                className="absolute z-10 w-14 h-14 rounded-full bg-black/55 backdrop-blur flex items-center justify-center"
+                className="absolute z-10 w-16 h-16 rounded-full bg-black/45 flex items-center justify-center"
               >
-                <Play size={26} className="fill-white ml-0.5" />
+                <Play size={30} className="fill-white ml-1" />
               </button>
             )}
 
-            {/* Text Overlay Layer */}
-            {textOverlay?.text.trim() && (
-              <div
-                style={{ top: `${textOverlay.yRatio * 100}%`, color: textOverlay.color }}
-                className="absolute inset-x-6 -translate-y-1/2 z-10 pointer-events-none text-center"
-              >
-                <span
-                  style={{ backgroundColor: textOverlay.bgColor }}
-                  className="inline-block px-3 py-1.5 rounded-xl text-xl font-extrabold whitespace-pre-wrap break-words"
-                >
-                  {textOverlay.text}
-                </span>
+            {/* Inline Text Editor Overlay */}
+            {activeTool === 'text' ? (
+              <div className="absolute inset-x-6 top-1/2 -translate-y-1/2 z-30 flex flex-col items-center gap-3">
+                <textarea
+                  autoFocus
+                  rows={2}
+                  maxLength={120}
+                  value={textOverlay?.text ?? ''}
+                  onChange={(e) =>
+                    setTextOverlay((prev) => ({
+                      text: e.target.value,
+                      color: prev?.color ?? '#ffffff',
+                      bgColor: prev?.bgColor ?? 'transparent',
+                      yRatio: prev?.yRatio ?? 0.5,
+                    }))
+                  }
+                  placeholder="Start typing..."
+                  className="w-full bg-transparent text-center text-2xl font-extrabold text-white placeholder:text-white/50 focus:outline-none resize-none drop-shadow"
+                />
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setTextOverlay((p) =>
+                        p
+                          ? {
+                              ...p,
+                              bgColor: p.bgColor === 'transparent' ? 'rgba(0,0,0,0.6)' : 'transparent',
+                            }
+                          : null
+                      )
+                    }
+                    className="px-3 py-1 rounded-full bg-black/55 text-xs font-semibold"
+                  >
+                    Highlight
+                  </button>
+                  {mode === 'TEXT' &&
+                    TEXT_GRADIENTS.map((g, idx) => (
+                      <button
+                        key={g.id}
+                        type="button"
+                        onClick={() => setTextGradientIdx(idx)}
+                        style={{ background: `linear-gradient(135deg, ${g.from}, ${g.to})` }}
+                        className={`w-6 h-6 rounded-full border-2 ${
+                          textGradientIdx === idx ? 'border-white' : 'border-transparent'
+                        }`}
+                      />
+                    ))}
+                </div>
               </div>
+            ) : (
+              textOverlay?.text.trim() && (
+                <div
+                  style={{ top: `${textOverlay.yRatio * 100}%`, color: textOverlay.color }}
+                  className="absolute inset-x-6 -translate-y-1/2 z-10 pointer-events-none text-center"
+                >
+                  <span
+                    style={{ backgroundColor: textOverlay.bgColor }}
+                    className="inline-block px-3.5 py-1.5 rounded-xl text-2xl font-extrabold whitespace-pre-wrap break-words drop-shadow"
+                  >
+                    {textOverlay.text}
+                  </span>
+                </div>
+              )
             )}
 
-            {/* Doodle Canvas Layer */}
+            {/* Doodle Canvas */}
             <canvas
               ref={doodleCanvasRef}
               onPointerDown={handlePointerDown}
@@ -826,312 +825,211 @@ export const ReelUploadModal: React.FC<ReelUploadModalProps> = ({
               }`}
             />
 
-            {/* Right-Side Facebook Reels Toolbar */}
-            <div className="absolute right-3 top-1/2 -translate-y-1/2 z-30 flex flex-col gap-3">
-              <button
-                type="button"
-                onClick={() => {
-                  if (mode === 'IMAGE') {
-                    setFitMode((m) => (m === 'cover' ? 'contain' : 'cover'));
-                  } else {
-                    setActiveTool((t) => (t === 'cut' ? 'none' : 'cut'));
-                  }
-                }}
-                className={`flex flex-col items-center gap-1 ${
-                  activeTool === 'cut' ? 'text-sky-400' : 'text-white'
-                }`}
-              >
-                <span className="w-10 h-10 rounded-full bg-black/55 backdrop-blur flex items-center justify-center">
-                  {mode === 'IMAGE' ? <Maximize2 size={18} /> : <Scissors size={18} />}
-                </span>
-                <span className="text-[10px] font-bold drop-shadow">
-                  {mode === 'IMAGE' ? (fitMode === 'cover' ? 'Fill' : 'Fit') : 'Cut'}
-                </span>
-              </button>
+            {/* Right-side Facebook Reels Icon Rail */}
+            {activeTool === 'none' && (
+              <div className="absolute right-3.5 top-20 z-30 flex flex-col gap-5">
+                {mode === 'VIDEO' && (
+                  <button
+                    type="button"
+                    onClick={() => setIsMuted((m) => !m)}
+                    className="flex flex-col items-center gap-1 text-white drop-shadow"
+                  >
+                    {isMuted ? <VolumeX size={24} /> : <Volume2 size={24} />}
+                    <span className="text-[11px] font-semibold">Audio</span>
+                  </button>
+                )}
 
-              <button
-                type="button"
-                onClick={() => setActiveTool((t) => (t === 'doodle' ? 'none' : 'doodle'))}
-                className={`flex flex-col items-center gap-1 ${
-                  activeTool === 'doodle' ? 'text-sky-400' : 'text-white'
-                }`}
-              >
-                <span className="w-10 h-10 rounded-full bg-black/55 backdrop-blur flex items-center justify-center">
-                  <Paintbrush size={18} />
-                </span>
-                <span className="text-[10px] font-bold drop-shadow">Doodle</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  if (!textOverlay) {
-                    setTextOverlay({
-                      text: '',
-                      color: '#ffffff',
-                      bgColor: 'rgba(0,0,0,0.55)',
-                      yRatio: 0.5,
-                    });
-                  }
-                  setActiveTool((t) => (t === 'text' ? 'none' : 'text'));
-                }}
-                className={`flex flex-col items-center gap-1 ${
-                  activeTool === 'text' ? 'text-sky-400' : 'text-white'
-                }`}
-              >
-                <span className="w-10 h-10 rounded-full bg-black/55 backdrop-blur flex items-center justify-center">
-                  <Type size={18} />
-                </span>
-                <span className="text-[10px] font-bold drop-shadow">Text</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveTool((t) => (t === 'filter' ? 'none' : 'filter'))}
-                className={`flex flex-col items-center gap-1 ${
-                  activeTool === 'filter' ? 'text-sky-400' : 'text-white'
-                }`}
-              >
-                <span className="w-10 h-10 rounded-full bg-black/55 backdrop-blur flex items-center justify-center">
-                  <Sparkles size={18} />
-                </span>
-                <span className="text-[10px] font-bold drop-shadow">Effects</span>
-              </button>
-
-              {mode === 'VIDEO' && (
                 <button
                   type="button"
-                  onClick={() => setIsMuted((m) => !m)}
-                  className="flex flex-col items-center gap-1 text-white"
+                  onClick={() => {
+                    if (!textOverlay) {
+                      setTextOverlay({
+                        text: '',
+                        color: '#ffffff',
+                        bgColor: 'transparent',
+                        yRatio: 0.5,
+                      });
+                    }
+                    setActiveTool('text');
+                  }}
+                  className="flex flex-col items-center gap-1 text-white drop-shadow"
                 >
-                  <span className="w-10 h-10 rounded-full bg-black/55 backdrop-blur flex items-center justify-center">
-                    {isMuted ? <VolumeX size={18} /> : <Volume2 size={18} />}
-                  </span>
-                  <span className="text-[10px] font-bold drop-shadow">{isMuted ? 'Muted' : 'Audio'}</span>
+                  <Type size={24} />
+                  <span className="text-[11px] font-semibold">Text</span>
                 </button>
-              )}
-            </div>
-          </div>
 
-          {/* Contextual Tool Drawer (above Next bar) */}
-          {activeTool === 'cut' && mode === 'VIDEO' && (
-            <div className="w-full max-w-[430px] px-4 py-2.5 bg-neutral-900/95 border-t border-white/10 space-y-2 z-30">
-              <div className="flex items-center justify-between text-xs font-bold">
-                <span>Trim Clip ({formatSeconds(trimEnd - trimStart)} selected)</span>
-                <span className="text-neutral-400">Max {MAX_REEL_DURATION_SEC}s</span>
-              </div>
-              <div className="grid grid-cols-2 gap-3 text-[11px]">
-                <label className="space-y-1">
-                  <span className="text-neutral-400">Start: {formatSeconds(trimStart)}</span>
-                  <input
-                    type="range"
-                    min={0}
-                    max={Math.max(0, trimEnd - 1)}
-                    step={0.5}
-                    value={trimStart}
-                    onChange={(e) => {
-                      const val = Number(e.target.value);
-                      setTrimStart(val);
-                      if (videoRef.current) videoRef.current.currentTime = val;
-                    }}
-                    className="w-full accent-[#0066ff]"
-                  />
-                </label>
-                <label className="space-y-1">
-                  <span className="text-neutral-400">End: {formatSeconds(trimEnd)}</span>
-                  <input
-                    type="range"
-                    min={Math.min(videoDuration, trimStart + 1)}
-                    max={Math.min(videoDuration || 15, trimStart + MAX_REEL_DURATION_SEC)}
-                    step={0.5}
-                    value={trimEnd}
-                    onChange={(e) => setTrimEnd(Number(e.target.value))}
-                    className="w-full accent-[#0066ff]"
-                  />
-                </label>
-              </div>
-            </div>
-          )}
+                <button
+                  type="button"
+                  onClick={() => setActiveTool('doodle')}
+                  className="flex flex-col items-center gap-1 text-white drop-shadow"
+                >
+                  <Paintbrush size={23} />
+                  <span className="text-[11px] font-semibold">Draw</span>
+                </button>
 
-          {activeTool === 'doodle' && (
-            <div className="w-full max-w-[430px] px-4 py-2.5 bg-neutral-900/95 border-t border-white/10 flex items-center justify-between gap-2 z-30">
-              <div className="flex items-center gap-1.5">
-                {DOODLE_COLORS.map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    onClick={() => setDoodleColor(c)}
-                    style={{ backgroundColor: c }}
-                    className={`w-6 h-6 rounded-full border-2 ${
-                      doodleColor === c ? 'border-sky-400 scale-110' : 'border-white/40'
-                    }`}
-                  />
-                ))}
+                <button
+                  type="button"
+                  onClick={() => setActiveTool('filter')}
+                  className="flex flex-col items-center gap-1 text-white drop-shadow"
+                >
+                  <Sparkles size={23} />
+                  <span className="text-[11px] font-semibold">Effects</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (mode === 'IMAGE') {
+                      setFitMode((m) => (m === 'cover' ? 'contain' : 'cover'));
+                    } else if (mode === 'VIDEO') {
+                      setActiveTool('cut');
+                    }
+                  }}
+                  className="flex flex-col items-center gap-1 text-white drop-shadow"
+                >
+                  {mode === 'IMAGE' ? <Maximize2 size={22} /> : <Scissors size={23} />}
+                  <span className="text-[11px] font-semibold">
+                    {mode === 'IMAGE' ? (fitMode === 'cover' ? 'Fit' : 'Fill') : 'Trim'}
+                  </span>
+                </button>
               </div>
-              <div className="flex items-center gap-2">
+            )}
+
+            {/* Bottom Tool Controls (Doodle / Cut / Effects) */}
+            {activeTool === 'doodle' && (
+              <div className="absolute bottom-5 inset-x-4 z-30 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  {DOODLE_COLORS.map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      onClick={() => setDoodleColor(c)}
+                      style={{ backgroundColor: c }}
+                      className={`w-7 h-7 rounded-full border-2 transition ${
+                        doodleColor === c ? 'border-white scale-115' : 'border-white/50'
+                      }`}
+                    />
+                  ))}
+                </div>
                 <input
                   type="range"
                   min={2}
                   max={14}
                   value={doodleSize}
                   onChange={(e) => setDoodleSize(Number(e.target.value))}
-                  className="w-16 accent-[#0066ff]"
+                  className="w-20 accent-white"
                 />
-                <button
-                  type="button"
-                  onClick={() => setStrokes((s) => s.slice(0, -1))}
-                  className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20"
-                  title="Undo stroke"
-                >
-                  <Undo2 size={15} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setStrokes([])}
-                  className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20"
-                  title="Clear doodles"
-                >
-                  <Eraser size={15} />
-                </button>
               </div>
-            </div>
-          )}
+            )}
 
-          {activeTool === 'text' && (
-            <div className="w-full max-w-[430px] px-4 py-2.5 bg-neutral-900/95 border-t border-white/10 space-y-2 z-30">
-              <input
-                type="text"
-                maxLength={120}
-                value={textOverlay?.text ?? ''}
-                onChange={(e) =>
-                  setTextOverlay((prev) => ({
-                    text: e.target.value,
-                    color: prev?.color ?? '#ffffff',
-                    bgColor: prev?.bgColor ?? 'rgba(0,0,0,0.55)',
-                    yRatio: prev?.yRatio ?? 0.5,
-                  }))
-                }
-                placeholder="Type text to show on reel..."
-                className="w-full rounded-xl bg-neutral-950 border border-white/15 px-3 py-2 text-xs text-white focus:border-[#0066ff] focus:outline-none"
-              />
-              <div className="flex items-center justify-between gap-2 text-[11px]">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setTextOverlay((p) =>
-                      p
-                        ? {
-                            ...p,
-                            bgColor: p.bgColor === 'transparent' ? 'rgba(0,0,0,0.6)' : 'transparent',
-                          }
-                        : null
-                    )
-                  }
-                  className="px-2.5 py-1 rounded-lg bg-white/10 font-bold"
-                >
-                  Toggle Pill
-                </button>
-                {mode === 'TEXT' && (
-                  <div className="flex items-center gap-1.5">
-                    {TEXT_GRADIENTS.map((g, idx) => (
-                      <button
-                        key={g.id}
-                        type="button"
-                        onClick={() => setTextGradientIdx(idx)}
-                        style={{ background: `linear-gradient(135deg, ${g.from}, ${g.to})` }}
-                        className={`w-6 h-6 rounded-full border-2 ${
-                          textGradientIdx === idx ? 'border-white' : 'border-transparent'
-                        }`}
-                      />
-                    ))}
-                  </div>
-                )}
+            {activeTool === 'cut' && mode === 'VIDEO' && (
+              <div className="absolute bottom-4 inset-x-4 z-30 rounded-2xl bg-black/75 backdrop-blur-md p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between text-xs font-semibold">
+                  <span>Trim ({formatSeconds(trimEnd - trimStart)})</span>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTool('none')}
+                    className="text-[#1877f2] font-bold"
+                  >
+                    Done
+                  </button>
+                </div>
+                <div className="grid grid-cols-2 gap-3 text-[11px]">
+                  <label className="space-y-1">
+                    <span className="text-neutral-300">Start {formatSeconds(trimStart)}</span>
+                    <input
+                      type="range"
+                      min={0}
+                      max={Math.max(0, trimEnd - 1)}
+                      step={0.5}
+                      value={trimStart}
+                      onChange={(e) => {
+                        const val = Number(e.target.value);
+                        setTrimStart(val);
+                        if (videoRef.current) videoRef.current.currentTime = val;
+                      }}
+                      className="w-full accent-[#1877f2]"
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="text-neutral-300">End {formatSeconds(trimEnd)}</span>
+                    <input
+                      type="range"
+                      min={Math.min(videoDuration, trimStart + 1)}
+                      max={Math.min(videoDuration || 15, trimStart + MAX_REEL_DURATION_SEC)}
+                      step={0.5}
+                      value={trimEnd}
+                      onChange={(e) => setTrimEnd(Number(e.target.value))}
+                      className="w-full accent-[#1877f2]"
+                    />
+                  </label>
+                </div>
+              </div>
+            )}
+
+            {activeTool === 'filter' && (
+              <div className="absolute bottom-4 inset-x-3 z-30 flex items-center gap-2 overflow-x-auto pb-1">
+                {REEL_FILTERS.map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setFilterId(f.id)}
+                    className={`shrink-0 px-4 py-1.5 rounded-full text-xs font-semibold backdrop-blur-md ${
+                      filterId === f.id ? 'bg-white text-black' : 'bg-black/60 text-white'
+                    }`}
+                  >
+                    {f.label}
+                  </button>
+                ))}
                 <button
                   type="button"
                   onClick={() => setActiveTool('none')}
-                  className="px-3 py-1 rounded-lg bg-[#0066ff] font-bold inline-flex items-center gap-1"
+                  className="shrink-0 px-4 py-1.5 rounded-full bg-[#1877f2] text-white text-xs font-bold"
                 >
-                  <Check size={13} /> Done
+                  Done
                 </button>
               </div>
-            </div>
-          )}
-
-          {activeTool === 'filter' && (
-            <div className="w-full max-w-[430px] px-4 py-2.5 bg-neutral-900/95 border-t border-white/10 flex items-center gap-2 overflow-x-auto z-30">
-              {REEL_FILTERS.map((f) => (
-                <button
-                  key={f.id}
-                  type="button"
-                  onClick={() => setFilterId(f.id)}
-                  className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold border ${
-                    filterId === f.id
-                      ? 'bg-[#0066ff] border-[#0066ff] text-white'
-                      : 'bg-white/10 border-white/10 text-neutral-300'
-                  }`}
-                >
-                  {f.label}
-                </button>
-              ))}
-            </div>
-          )}
-
-          {/* Bottom Next Bar */}
-          <div className="w-full max-w-[430px] px-4 py-3 bg-neutral-950 border-t border-white/10 flex items-center justify-between gap-3 z-30">
-            {mode === 'VIDEO' ? (
-              <button
-                type="button"
-                onClick={toggleVideoPlay}
-                className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold inline-flex items-center gap-1.5"
-              >
-                {isPlaying ? <Pause size={15} /> : <Play size={15} />}
-                {isPlaying ? 'Pause' : 'Play'}
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setStep('picker')}
-                className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold"
-              >
-                Change
-              </button>
             )}
-            <button
-              type="button"
-              onClick={() => {
-                setActiveTool('none');
-                setStep('details');
-              }}
-              className="flex-1 py-2.5 rounded-xl bg-[#0066ff] hover:bg-[#0052cc] text-sm font-extrabold"
-            >
-              Next
-            </button>
+
+            {/* Bottom Next Button */}
+            {activeTool === 'none' && (
+              <div className="absolute bottom-0 inset-x-0 z-30 p-4 bg-gradient-to-t from-black/75 to-transparent flex items-center justify-end">
+                <button
+                  type="button"
+                  onClick={() => setStep('details')}
+                  className="px-7 py-2.5 rounded-full bg-[#1877f2] hover:bg-[#166fe5] text-sm font-bold text-white shadow-lg"
+                >
+                  Next
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}
 
-      {/* STEP 3: CAPTION, TAGS & SHARE */}
+      {/* STEP 3: FACEBOOK-STYLE NEW REEL SHARE SHEET */}
       {step === 'details' && (
         <form
           onSubmit={handlePublish}
-          className="flex flex-col h-full max-w-lg w-full mx-auto bg-neutral-950"
+          className="flex flex-col h-full max-w-xl w-full mx-auto bg-neutral-950"
         >
-          <div className="flex items-center justify-between px-4 py-3 border-b border-white/10">
+          <div className="flex items-center justify-between px-4 h-14 border-b border-white/10">
             <button
               type="button"
-              onClick={() => setStep(mode === 'URL' ? 'picker' : 'editor')}
-              className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center"
+              onClick={() => setStep('editor')}
+              className="p-1.5 -ml-1.5 text-white"
+              aria-label="Back"
             >
-              <ChevronLeft size={20} />
+              <ChevronLeft size={24} />
             </button>
-            <h2 className="text-base font-extrabold">New reel</h2>
-            <div className="w-9" />
+            <h2 className="text-[17px] font-bold">New reel</h2>
+            <div className="w-8" />
           </div>
 
-          <div className="flex-1 overflow-y-auto p-4 space-y-4">
-            {/* Preview badge */}
-            <div className="flex items-center gap-3 p-3 rounded-2xl bg-neutral-900 border border-white/10">
-              <div className="w-14 h-20 rounded-xl overflow-hidden bg-black shrink-0 flex items-center justify-center">
+          <div className="flex-1 overflow-y-auto px-4 py-5 space-y-5">
+            {/* Thumbnail + Description side by side (Facebook style) */}
+            <div className="flex gap-3.5 items-start">
+              <div className="w-24 h-36 rounded-xl overflow-hidden bg-neutral-900 shrink-0 flex items-center justify-center">
                 {mode === 'VIDEO' && selectedItem ? (
                   <video src={selectedItem.url} muted className="w-full h-full object-cover" />
                 ) : mode === 'IMAGE' && selectedItem ? (
@@ -1143,74 +1041,49 @@ export const ReelUploadModal: React.FC<ReelUploadModalProps> = ({
                     className="w-full h-full object-cover"
                   />
                 ) : (
-                  <Sparkles size={20} className="text-sky-400" />
+                  <div
+                    style={{
+                      background: `linear-gradient(135deg, ${TEXT_GRADIENTS[textGradientIdx].from}, ${TEXT_GRADIENTS[textGradientIdx].to})`,
+                    }}
+                    className="w-full h-full"
+                  />
                 )}
               </div>
-              <div className="text-xs space-y-1">
-                <p className="font-extrabold text-white">
-                  {mode === 'VIDEO'
-                    ? `Video Reel (${formatSeconds(trimEnd - trimStart)})`
-                    : mode === 'COLLAGE'
-                      ? `Photo Collage (${selectedCollageItems.length} photos)`
-                      : mode === 'TEXT'
-                        ? 'Text Card Reel'
-                        : mode === 'URL'
-                          ? `External ${externalMediaType}`
-                          : 'Photo Reel'}
-                </p>
-                <p className="text-neutral-400">
-                  {mode === 'VIDEO'
-                    ? 'Auto-optimized before upload to save bandwidth.'
-                    : 'Auto-compressed to ~100KB WebP for fast loading.'}
-                </p>
-              </div>
-            </div>
 
-            <div>
-              <label className="block text-xs font-bold text-neutral-300 mb-1.5">Caption</label>
-              <input
-                type="text"
+              <textarea
+                rows={5}
                 maxLength={300}
                 value={caption}
                 onChange={(e) => setCaption(e.target.value)}
-                placeholder="Write a catchy headline..."
-                className="w-full rounded-xl bg-neutral-900 border border-white/15 px-3.5 py-2.5 text-sm text-white focus:border-[#0066ff] focus:outline-none"
+                placeholder="Describe your reel..."
+                className="flex-1 bg-transparent text-sm text-white placeholder:text-neutral-500 focus:outline-none resize-none pt-1"
               />
             </div>
 
-            <div>
-              <label className="block text-xs font-bold text-neutral-300 mb-1.5">
-                Description / Story
-              </label>
-              <textarea
-                rows={3}
-                maxLength={1000}
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Share more details about this reel..."
-                className="w-full rounded-xl bg-neutral-900 border border-white/15 px-3.5 py-2.5 text-xs text-white focus:border-[#0066ff] focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-neutral-300 mb-1.5">Hashtags</label>
+            <div className="border-t border-white/10 pt-4 flex items-center gap-2.5">
+              <Hash size={18} className="text-neutral-400 shrink-0" />
               <input
                 type="text"
                 value={tagsRaw}
                 onChange={(e) => setTagsRaw(e.target.value)}
-                placeholder="#food #manila #trending"
-                className="w-full rounded-xl bg-neutral-900 border border-white/15 px-3.5 py-2.5 text-xs text-white focus:border-[#0066ff] focus:outline-none"
+                placeholder="Add hashtags (e.g. food manila trending)"
+                className="flex-1 bg-transparent text-sm text-white placeholder:text-neutral-500 focus:outline-none"
               />
             </div>
           </div>
 
-          <div className="p-4 border-t border-white/10">
+          <div className="p-4 border-t border-white/10 space-y-2.5">
+            {quota && (
+              <p className="text-center text-xs text-neutral-400">
+                {quota.remainingToday} of {quota.limit} daily uploads remaining
+              </p>
+            )}
             <button
               type="submit"
               disabled={submitting || (quota ? quota.remainingToday <= 0 : false)}
-              className="w-full py-3.5 rounded-2xl bg-[#0066ff] hover:bg-[#0052cc] disabled:opacity-50 text-sm font-extrabold transition"
+              className="w-full py-3 rounded-full bg-[#1877f2] hover:bg-[#166fe5] disabled:opacity-50 text-sm font-bold text-white"
             >
-              {submitting ? progressLabel || 'Sharing reel...' : 'Share Reel'}
+              {submitting ? progressLabel || 'Sharing...' : 'Share now'}
             </button>
           </div>
         </form>
