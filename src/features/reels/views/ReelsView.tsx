@@ -31,6 +31,7 @@ import {
   sendWatchHeartbeat,
   toggleReelLike,
   toggleReelSave,
+  type ReelCommentItem,
   type ReelItem,
 } from '../api/reels.api';
 import { SuperPointsCoinWidget } from '../components/SuperPointsCoinWidget';
@@ -40,6 +41,7 @@ export const ReelsView: React.FC = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const isAuthenticated = useAppSelector((s) => s.auth.isAuthenticated);
+  const currentUser = useAppSelector((s) => s.auth.user);
 
   const [filter, setFilter] = useState<'all' | 'community' | 'stores'>('all');
   const [activeIndex, setActiveIndex] = useState(0);
@@ -75,13 +77,12 @@ export const ReelsView: React.FC = () => {
   const reels = useMemo(() => feedData?.reels ?? [], [feedData?.reels]);
   const currentReel: ReelItem | null = reels[activeIndex] ?? reels[0] ?? null;
 
-  const { data: comments = [], refetch: refetchComments } = useQuery({
+  const { data: comments = [], isLoading: loadingComments } = useQuery({
     queryKey: ['reels', 'comments', currentReel?.id],
     queryFn: () => fetchReelComments(currentReel!.id),
     enabled: Boolean(currentReel?.id),
   });
 
-  // Track user interaction for anti-idle Super Points heartbeat
   useEffect(() => {
     const markActive = () => {
       lastActivityRef.current = Date.now();
@@ -96,7 +97,6 @@ export const ReelsView: React.FC = () => {
     };
   }, []);
 
-  // 15-second watch heartbeat -> credits +1 Super Point per 60s active watching
   useEffect(() => {
     if (!isAuthenticated || !currentReel?.id) return;
     const timer = setInterval(async () => {
@@ -135,7 +135,6 @@ export const ReelsView: React.FC = () => {
     setIsPaused(false);
   }, []);
 
-  // Desktop keyboard navigation (Facebook Reels / Twitter feel)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (['INPUT', 'TEXTAREA'].includes((e.target as HTMLElement)?.tagName)) return;
@@ -153,8 +152,34 @@ export const ReelsView: React.FC = () => {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [goNext, goPrev]);
 
+  // Optimistic Heart (Like) Mutation
   const likeMutation = useMutation({
     mutationFn: (reelId: string) => toggleReelLike(reelId),
+    onMutate: async (reelId) => {
+      if (!isAuthenticated) {
+        toast.error('Sign in to like reels');
+        navigate({ to: '/login' });
+        throw new Error('UNAUTHENTICATED');
+      }
+      await queryClient.cancelQueries({ queryKey: ['reels', 'feed', filter] });
+      const prevFeed = queryClient.getQueryData(['reels', 'feed', filter]);
+      queryClient.setQueryData(['reels', 'feed', filter], (prev: any) => {
+        if (!prev?.reels) return prev;
+        return {
+          ...prev,
+          reels: prev.reels.map((r: ReelItem) => {
+            if (r.id !== reelId) return r;
+            const nextLiked = !r.isLiked;
+            return {
+              ...r,
+              isLiked: nextLiked,
+              likesCount: Math.max(0, r.likesCount + (nextLiked ? 1 : -1)),
+            };
+          }),
+        };
+      });
+      return { prevFeed };
+    },
     onSuccess: (res, reelId) => {
       queryClient.setQueryData(['reels', 'feed', filter], (prev: any) => {
         if (!prev?.reels) return prev;
@@ -166,14 +191,41 @@ export const ReelsView: React.FC = () => {
         };
       });
     },
-    onError: () => {
-      toast.error('Sign in to like reels');
-      navigate({ to: '/login' });
+    onError: (_err, _reelId, ctx) => {
+      if (ctx?.prevFeed) {
+        queryClient.setQueryData(['reels', 'feed', filter], ctx.prevFeed);
+      }
     },
   });
 
+  // Optimistic Bookmark (Save) Mutation
   const saveMutation = useMutation({
     mutationFn: (reelId: string) => toggleReelSave(reelId),
+    onMutate: async (reelId) => {
+      if (!isAuthenticated) {
+        toast.error('Sign in to bookmark reels');
+        navigate({ to: '/login' });
+        throw new Error('UNAUTHENTICATED');
+      }
+      await queryClient.cancelQueries({ queryKey: ['reels', 'feed', filter] });
+      const prevFeed = queryClient.getQueryData(['reels', 'feed', filter]);
+      queryClient.setQueryData(['reels', 'feed', filter], (prev: any) => {
+        if (!prev?.reels) return prev;
+        return {
+          ...prev,
+          reels: prev.reels.map((r: ReelItem) => {
+            if (r.id !== reelId) return r;
+            const nextSaved = !r.isSaved;
+            return {
+              ...r,
+              isSaved: nextSaved,
+              savesCount: Math.max(0, r.savesCount + (nextSaved ? 1 : -1)),
+            };
+          }),
+        };
+      });
+      return { prevFeed };
+    },
     onSuccess: (res, reelId) => {
       queryClient.setQueryData(['reels', 'feed', filter], (prev: any) => {
         if (!prev?.reels) return prev;
@@ -185,22 +237,73 @@ export const ReelsView: React.FC = () => {
         };
       });
     },
-    onError: () => {
-      toast.error('Sign in to bookmark reels');
-      navigate({ to: '/login' });
+    onError: (_err, _reelId, ctx) => {
+      if (ctx?.prevFeed) {
+        queryClient.setQueryData(['reels', 'feed', filter], ctx.prevFeed);
+      }
     },
   });
 
+  // Optimistic Comment Mutation
   const commentMutation = useMutation({
-    mutationFn: () => postReelComment(currentReel!.id, commentInput.trim()),
-    onSuccess: () => {
+    mutationFn: ({ reelId, body }: { reelId: string; body: string }) =>
+      postReelComment(reelId, body),
+    onMutate: async ({ reelId, body }) => {
+      if (!isAuthenticated) {
+        toast.error('Sign in to reply');
+        navigate({ to: '/login' });
+        throw new Error('UNAUTHENTICATED');
+      }
       setCommentInput('');
-      void refetchComments();
-      queryClient.invalidateQueries({ queryKey: ['reels', 'feed', filter] });
+      await queryClient.cancelQueries({ queryKey: ['reels', 'comments', reelId] });
+      const prevComments = queryClient.getQueryData<ReelCommentItem[]>(['reels', 'comments', reelId]);
+      const prevFeed = queryClient.getQueryData(['reels', 'feed', filter]);
+
+      const optimistic: ReelCommentItem = {
+        id: `temp-${Date.now()}`,
+        reelId,
+        userId: currentUser?.id || 'me',
+        body,
+        likesCount: 0,
+        createdAt: new Date().toISOString(),
+        user: {
+          id: currentUser?.id || 'me',
+          firstName: currentUser?.firstName || 'You',
+          lastName: currentUser?.lastName || '',
+          role: 'CUSTOMER',
+        },
+      };
+
+      queryClient.setQueryData<ReelCommentItem[]>(['reels', 'comments', reelId], (old = []) => [
+        optimistic,
+        ...old,
+      ]);
+      queryClient.setQueryData(['reels', 'feed', filter], (prev: any) => {
+        if (!prev?.reels) return prev;
+        return {
+          ...prev,
+          reels: prev.reels.map((r: ReelItem) =>
+            r.id === reelId ? { ...r, commentsCount: r.commentsCount + 1 } : r
+          ),
+        };
+      });
+
+      return { prevComments, prevFeed, reelId };
     },
-    onError: () => {
-      toast.error('Sign in to reply');
-      navigate({ to: '/login' });
+    onSuccess: (created, { reelId }) => {
+      queryClient.setQueryData<ReelCommentItem[]>(['reels', 'comments', reelId], (old = []) => [
+        created,
+        ...old.filter((c) => !c.id.startsWith('temp-')),
+      ]);
+    },
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.prevComments) {
+        queryClient.setQueryData(['reels', 'comments', ctx.reelId], ctx.prevComments);
+      }
+      if (ctx?.prevFeed) {
+        queryClient.setQueryData(['reels', 'feed', filter], ctx.prevFeed);
+      }
+      toast.error('Could not post reply');
     },
   });
 
@@ -244,14 +347,19 @@ export const ReelsView: React.FC = () => {
     }
   };
 
+  const handleSendComment = () => {
+    if (!currentReel || !commentInput.trim() || commentMutation.isPending) return;
+    commentMutation.mutate({ reelId: currentReel.id, body: commentInput.trim() });
+  };
+
   return (
-    <div className="min-h-[calc(100vh-72px)] bg-[#f8fafc] md:py-5">
+    <div className="h-[calc(100dvh-64px)] md:h-[calc(100vh-72px)] overflow-hidden bg-[#f8fafc] md:py-4">
       {/* =====================================================
           DESKTOP & TABLET LAYOUT (Facebook Reels + Twitter/X)
       ===================================================== */}
-      <div className="hidden md:grid max-w-7xl mx-auto px-4 lg:px-6 grid-cols-12 gap-5 items-start">
-        {/* Left Rail: Navigation + Upload Quota + Super Points */}
-        <aside className="col-span-3 sticky top-24 space-y-4">
+      <div className="hidden md:grid h-full max-w-7xl mx-auto px-4 lg:px-6 grid-cols-12 gap-5 items-stretch">
+        {/* Left Rail */}
+        <aside className="col-span-3 space-y-4 overflow-y-auto no-scrollbar">
           <div className="rounded-2xl border border-slate-200 bg-white p-3 space-y-1.5 shadow-2xs">
             <div className="px-2.5 py-1.5 text-xs font-extrabold uppercase tracking-wider text-slate-400">
               Reels Feed
@@ -324,11 +432,11 @@ export const ReelsView: React.FC = () => {
         </aside>
 
         {/* Center Stage: Facebook Reels 9:16 Theater */}
-        <main className="col-span-5 flex items-center justify-center gap-3">
+        <main className="col-span-5 h-full flex items-center justify-center gap-3 overflow-hidden">
           {isLoading ? (
-            <div className="w-full max-w-[380px] aspect-[9/16] rounded-3xl bg-slate-900 animate-pulse" />
+            <div className="w-full max-w-[380px] h-full max-h-[680px] rounded-3xl bg-slate-900/90 animate-pulse" />
           ) : !currentReel ? (
-            <div className="w-full max-w-[380px] aspect-[9/16] rounded-3xl bg-slate-900 text-white flex flex-col items-center justify-center p-6 text-center space-y-3">
+            <div className="w-full max-w-[380px] h-full max-h-[680px] rounded-3xl bg-slate-900 text-white flex flex-col items-center justify-center p-6 text-center space-y-3">
               <Film size={32} className="text-slate-400" />
               <div className="text-base font-extrabold">No Reels Yet</div>
               <p className="text-xs text-slate-400">Be the first to share a vertical video or photo reel today!</p>
@@ -338,7 +446,7 @@ export const ReelsView: React.FC = () => {
             </div>
           ) : (
             <>
-              <div className="relative w-full max-w-[380px] h-[calc(100vh-120px)] max-h-[680px] rounded-3xl overflow-hidden bg-slate-950 shadow-xl border border-slate-800 select-none">
+              <div className="relative w-full max-w-[380px] h-full max-h-[680px] rounded-3xl overflow-hidden bg-slate-950 shadow-xl border border-slate-800 select-none">
                 {currentReel.mediaType === 'VIDEO' && currentReel.videoUrl ? (
                   <video
                     ref={videoRef}
@@ -371,7 +479,6 @@ export const ReelsView: React.FC = () => {
                   </div>
                 )}
 
-                {/* Top right mute button */}
                 {currentReel.mediaType === 'VIDEO' && (
                   <button
                     type="button"
@@ -382,7 +489,6 @@ export const ReelsView: React.FC = () => {
                   </button>
                 )}
 
-                {/* Subtle bottom gradient for contrast */}
                 <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/70 to-transparent" />
                 <div className="absolute bottom-4 left-4 right-4 text-white text-xs font-bold flex items-center justify-between">
                   <span>@{renderCreatorName(currentReel).toLowerCase().replace(/\s+/g, '')}</span>
@@ -392,7 +498,6 @@ export const ReelsView: React.FC = () => {
                 </div>
               </div>
 
-              {/* Up / Down Reel Controls */}
               <div className="flex flex-col gap-2">
                 <button
                   type="button"
@@ -417,11 +522,43 @@ export const ReelsView: React.FC = () => {
           )}
         </main>
 
-        {/* Right Panel: Twitter/X Post + Comments Thread */}
-        <aside className="col-span-4 sticky top-24">
-          {currentReel && (
-            <div className="rounded-2xl border border-slate-200 bg-white flex flex-col max-h-[calc(100vh-120px)] shadow-2xs overflow-hidden">
-              {/* Creator + Twitter-style Post Body */}
+        {/* Right Panel: Skeleton Loading OR Twitter/X Post + Comments */}
+        <aside className="col-span-4 h-full overflow-hidden">
+          {isLoading ? (
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-4 animate-pulse h-full max-h-[680px]">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full bg-slate-200" />
+                <div className="space-y-2 flex-1">
+                  <div className="h-3.5 w-36 rounded bg-slate-200" />
+                  <div className="h-2.5 w-24 rounded bg-slate-100" />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <div className="h-4 w-3/4 rounded bg-slate-200" />
+                <div className="h-3 w-full rounded bg-slate-100" />
+                <div className="h-3 w-5/6 rounded bg-slate-100" />
+              </div>
+              <div className="flex gap-2">
+                <div className="h-5 w-16 rounded-full bg-slate-100" />
+                <div className="h-5 w-20 rounded-full bg-slate-100" />
+              </div>
+              <div className="border-t border-slate-100 pt-3 flex justify-between">
+                <div className="h-7 w-14 rounded-xl bg-slate-100" />
+                <div className="h-7 w-14 rounded-xl bg-slate-100" />
+                <div className="h-7 w-14 rounded-xl bg-slate-100" />
+                <div className="h-7 w-10 rounded-xl bg-slate-100" />
+              </div>
+              <div className="space-y-3 pt-2">
+                {[1, 2, 3].map((i) => (
+                  <div key={i} className="flex gap-2.5">
+                    <div className="w-7 h-7 rounded-full bg-slate-200 shrink-0" />
+                    <div className="h-12 flex-1 rounded-2xl bg-slate-100" />
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : currentReel ? (
+            <div className="rounded-2xl border border-slate-200 bg-white flex flex-col h-full max-h-[680px] shadow-2xs overflow-hidden">
               <div className="p-4 border-b border-slate-100 space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5">
@@ -463,13 +600,12 @@ export const ReelsView: React.FC = () => {
                   </div>
                 )}
 
-                {/* Engagement Bar */}
                 <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-xs font-bold text-slate-600">
                   <button
                     type="button"
                     onClick={() => likeMutation.mutate(currentReel.id)}
                     className={cn(
-                      'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl hover:bg-slate-100',
+                      'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl hover:bg-slate-100 active:scale-95 transition-all',
                       currentReel.isLiked && 'text-rose-600'
                     )}
                   >
@@ -484,7 +620,7 @@ export const ReelsView: React.FC = () => {
                     type="button"
                     onClick={() => saveMutation.mutate(currentReel.id)}
                     className={cn(
-                      'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl hover:bg-slate-100',
+                      'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl hover:bg-slate-100 active:scale-95 transition-all',
                       currentReel.isSaved && 'text-[#0066ff]'
                     )}
                   >
@@ -501,9 +637,17 @@ export const ReelsView: React.FC = () => {
                 </div>
               </div>
 
-              {/* Twitter/X Reply Thread */}
-              <div className="flex-1 overflow-y-auto p-4 space-y-3 min-h-[180px]">
-                {comments.length === 0 ? (
+              <div className="flex-1 overflow-y-auto p-4 space-y-3">
+                {loadingComments ? (
+                  <div className="space-y-3 animate-pulse">
+                    {[1, 2, 3].map((i) => (
+                      <div key={i} className="flex gap-2.5">
+                        <div className="w-7 h-7 rounded-full bg-slate-200 shrink-0" />
+                        <div className="h-11 flex-1 rounded-2xl bg-slate-100" />
+                      </div>
+                    ))}
+                  </div>
+                ) : comments.length === 0 ? (
                   <p className="text-xs text-slate-400 text-center py-6">
                     No replies yet. Start the conversation!
                   </p>
@@ -524,14 +668,13 @@ export const ReelsView: React.FC = () => {
                 )}
               </div>
 
-              {/* Reply Input */}
               <div className="p-3 border-t border-slate-100 flex gap-2">
                 <input
                   type="text"
                   value={commentInput}
                   onChange={(e) => setCommentInput(e.target.value)}
                   onKeyDown={(e) => {
-                    if (e.key === 'Enter' && commentInput.trim()) commentMutation.mutate();
+                    if (e.key === 'Enter') handleSendComment();
                   }}
                   placeholder="Post your reply..."
                   className="flex-1 rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-xs focus:bg-white focus:border-[#0066ff] focus:outline-none"
@@ -539,22 +682,21 @@ export const ReelsView: React.FC = () => {
                 <button
                   type="button"
                   disabled={!commentInput.trim() || commentMutation.isPending}
-                  onClick={() => commentMutation.mutate()}
+                  onClick={handleSendComment}
                   className="w-9 h-9 rounded-full bg-[#0066ff] text-white flex items-center justify-center disabled:opacity-40"
                 >
                   <Send size={14} />
                 </button>
               </div>
             </div>
-          )}
+          ) : null}
         </aside>
       </div>
 
       {/* =====================================================
-          SMALL SCREEN LAYOUT (Full-bleed vertical snap scroll)
+          SMALL SCREEN LAYOUT (Fixed frame, only reels scroll)
       ===================================================== */}
-      <div className="md:hidden relative h-[calc(100dvh-128px)] bg-slate-950 overflow-hidden">
-        {/* Top Overlay: Filter + Post + Super Points Coin Widget */}
+      <div className="md:hidden relative h-full bg-slate-950 overflow-hidden">
         <div className="absolute top-3 inset-x-3 z-30 flex items-center justify-between gap-2">
           <div className="flex items-center gap-1 rounded-full bg-black/55 backdrop-blur px-1.5 py-1">
             {(
@@ -604,7 +746,6 @@ export const ReelsView: React.FC = () => {
           </div>
         </div>
 
-        {/* Vertical Snap Feed */}
         <div
           ref={mobileScrollRef}
           onScroll={(e) => {
@@ -648,12 +789,11 @@ export const ReelsView: React.FC = () => {
 
                 <div className="pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-black/85 via-black/40 to-transparent" />
 
-                {/* Right-edge Engagement Stack */}
                 <div className="absolute right-3 bottom-6 z-20 flex flex-col items-center gap-4 text-white">
                   <button
                     type="button"
                     onClick={() => likeMutation.mutate(r.id)}
-                    className="flex flex-col items-center gap-0.5"
+                    className="flex flex-col items-center gap-0.5 active:scale-90 transition-transform"
                   >
                     <Heart size={24} className={r.isLiked ? 'fill-rose-500 text-rose-500' : ''} />
                     <span className="text-[11px] font-bold">{r.likesCount}</span>
@@ -669,7 +809,7 @@ export const ReelsView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => saveMutation.mutate(r.id)}
-                    className="flex flex-col items-center gap-0.5"
+                    className="flex flex-col items-center gap-0.5 active:scale-90 transition-transform"
                   >
                     <Bookmark size={24} className={r.isSaved ? 'fill-[#0066ff] text-[#0066ff]' : ''} />
                     <span className="text-[11px] font-bold">{r.savesCount}</span>
@@ -692,7 +832,6 @@ export const ReelsView: React.FC = () => {
                   )}
                 </div>
 
-                {/* Bottom-left Creator & Caption */}
                 <div className="absolute left-4 right-16 bottom-6 z-20 text-white space-y-1">
                   <div className="text-sm font-extrabold">{renderCreatorName(r)}</div>
                   {r.caption && <div className="text-xs font-semibold line-clamp-2">{r.caption}</div>}
@@ -707,7 +846,6 @@ export const ReelsView: React.FC = () => {
           )}
         </div>
 
-        {/* Mobile Slide-Up Comments Sheet */}
         <AnimatePresence>
           {mobileCommentsOpen && currentReel && (
             <motion.div
@@ -744,13 +882,16 @@ export const ReelsView: React.FC = () => {
                   type="text"
                   value={commentInput}
                   onChange={(e) => setCommentInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') handleSendComment();
+                  }}
                   placeholder="Write a comment..."
                   className="flex-1 rounded-full border border-slate-200 px-4 py-2 text-xs focus:border-[#0066ff] focus:outline-none"
                 />
                 <button
                   type="button"
                   disabled={!commentInput.trim() || commentMutation.isPending}
-                  onClick={() => commentMutation.mutate()}
+                  onClick={handleSendComment}
                   className="w-9 h-9 rounded-full bg-[#0066ff] text-white flex items-center justify-center"
                 >
                   <Send size={14} />

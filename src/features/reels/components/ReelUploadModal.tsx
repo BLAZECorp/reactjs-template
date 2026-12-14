@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { Button, Modal } from '@/components/ui';
 import {
   createReel,
+  presignMediaUpload,
   uploadReelMedia,
   type ReelItem,
   type UploadQuotaInfo,
@@ -14,6 +15,41 @@ interface ReelUploadModalProps {
   onClose: () => void;
   quota?: UploadQuotaInfo;
   onCreated: (reel: ReelItem, nextQuota: UploadQuotaInfo) => void;
+}
+
+const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
+
+async function compressImageFile(file: File): Promise<{ blob: Blob; dataUri: string; contentType: string }> {
+  const bitmap = await createImageBitmap(file);
+  const maxWidth = 1080;
+  const scale = bitmap.width > maxWidth ? maxWidth / bitmap.width : 1;
+  const targetW = Math.round(bitmap.width * scale);
+  const targetH = Math.round(bitmap.height * scale);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = targetW;
+  canvas.height = targetH;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Canvas unavailable');
+  ctx.drawImage(bitmap, 0, 0, targetW, targetH);
+
+  const contentType = 'image/webp';
+  const blob = await new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob(
+      (b) => (b ? resolve(b) : reject(new Error('Image compression failed'))),
+      contentType,
+      0.78
+    );
+  });
+
+  const dataUri = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(new Error('Failed to read compressed image'));
+    reader.readAsDataURL(blob);
+  });
+
+  return { blob, dataUri, contentType };
 }
 
 export const ReelUploadModal: React.FC<ReelUploadModalProps> = ({
@@ -34,8 +70,8 @@ export const ReelUploadModal: React.FC<ReelUploadModalProps> = ({
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.size > 14 * 1024 * 1024) {
-      toast.error('Please pick a file under 14 MB (or paste a video/image URL below).');
+    if (file.size > MAX_UPLOAD_BYTES) {
+      toast.error('Please pick a file under 20 MB (or paste a video/image URL below).');
       return;
     }
 
@@ -44,19 +80,52 @@ export const ReelUploadModal: React.FC<ReelUploadModalProps> = ({
     setUploadingFile(true);
 
     try {
-      const dataUri = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result));
-        reader.onerror = () => reject(new Error('Failed to read file'));
-        reader.readAsDataURL(file);
-      });
-      const uploaded = await uploadReelMedia(detectedType, dataUri);
-      if (detectedType === 'VIDEO') {
-        setMediaUrl(uploaded.url);
-      } else {
-        setThumbUrl(uploaded.url);
+      let uploadBlob: Blob = file;
+      let contentType = file.type || (detectedType === 'VIDEO' ? 'video/mp4' : 'image/jpeg');
+      let fallbackDataUri: string | null = null;
+
+      if (detectedType === 'IMAGE') {
+        const compressed = await compressImageFile(file);
+        uploadBlob = compressed.blob;
+        contentType = compressed.contentType;
+        fallbackDataUri = compressed.dataUri;
       }
-      toast.success(`${detectedType === 'VIDEO' ? 'Video' : 'Image'} ready to publish`);
+
+      // Try fast direct GCS signed PUT first; fall back cleanly to backend upload
+      let finalUrl = '';
+      try {
+        const signed = await presignMediaUpload('reels', contentType);
+        const putRes = await fetch(signed.uploadUrl, {
+          method: 'PUT',
+          headers: { 'Content-Type': contentType },
+          body: uploadBlob,
+        });
+        if (putRes.ok) {
+          finalUrl = signed.publicUrl;
+        }
+      } catch {
+        // Fallback to backend upload below
+      }
+
+      if (!finalUrl) {
+        if (!fallbackDataUri) {
+          fallbackDataUri = await new Promise<string>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result));
+            reader.onerror = () => reject(new Error('Failed to read file'));
+            reader.readAsDataURL(uploadBlob);
+          });
+        }
+        const uploaded = await uploadReelMedia(detectedType, fallbackDataUri);
+        finalUrl = uploaded.url;
+      }
+
+      if (detectedType === 'VIDEO') {
+        setMediaUrl(finalUrl);
+      } else {
+        setThumbUrl(finalUrl);
+      }
+      toast.success(`${detectedType === 'VIDEO' ? 'Video' : 'Optimized WebP image'} ready to publish`);
     } catch (err: any) {
       toast.error(err?.response?.data?.error?.message || 'Media upload failed');
     } finally {
@@ -157,7 +226,9 @@ export const ReelUploadModal: React.FC<ReelUploadModalProps> = ({
         <label className="flex flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 p-4 cursor-pointer hover:border-[#0066ff]">
           <Upload size={20} className="text-[#0066ff]" />
           <span className="text-xs font-bold text-slate-700">
-            {uploadingFile ? 'Uploading media...' : `Select ${mediaType === 'VIDEO' ? 'MP4/WebM Video' : 'Photo'} (<= 14 MB)`}
+            {uploadingFile
+              ? 'Optimizing & uploading media...'
+              : `Select ${mediaType === 'VIDEO' ? 'MP4/WebM Video' : 'Photo'} (<= 20 MB)`}
           </span>
           <input
             type="file"

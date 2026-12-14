@@ -1,7 +1,10 @@
-import { createRootRouteWithContext, Outlet } from '@tanstack/react-router';
+import { createRootRouteWithContext, Outlet, useLocation } from '@tanstack/react-router';
 import type { QueryClient } from '@tanstack/react-query';
-import { Navbar } from '@/components/layout/Navbar';
-import { Footer } from '@/components/layout/Footer';
+import { Navbar, Footer, MobileBottomNav } from '@/components/layout';
+import { ErrorBoundary } from '@/components/feedback';
+import { ActiveOrderFloatingWidget } from '@/features/orders';
+import { MessagesDrawer } from '@/features/messages';
+import { useAppSelector } from '@/store/hooks';
 
 export interface MyRouterContext {
   queryClient: QueryClient;
@@ -12,13 +15,25 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 });
 
 function RootLayout() {
+  const { pathname } = useLocation();
+  const isAuthenticated = useAppSelector((s) => s.auth.isAuthenticated);
+  const isLoggedInHome = isAuthenticated && pathname === '/';
+  const isReelsPage = pathname === '/reels';
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
-      <Navbar />
-      <main style={{ flex: 1 }}>
-        <Outlet />
+    <div className="min-h-screen flex flex-col bg-[#f8fafc] text-slate-900">
+      <div className={isAuthenticated ? 'hidden md:block' : undefined}>
+        <Navbar />
+      </div>
+      <main className={isLoggedInHome || isReelsPage ? 'flex-1 overflow-hidden' : 'flex-1 pb-20 md:pb-0'}>
+        <ErrorBoundary>
+          <Outlet />
+        </ErrorBoundary>
       </main>
-      <Footer />
+      {!isLoggedInHome && !isReelsPage && <Footer />}
+      <MobileBottomNav />
+      <ActiveOrderFloatingWidget />
+      <MessagesDrawer />
     </div>
   );
 }

@@ -89,6 +89,16 @@ export async function uploadReelMedia(
   return res.data.data;
 }
 
+export async function presignMediaUpload(
+  folder: 'reels' | 'food' | 'supermall' | 'general',
+  contentType: string
+): Promise<{ uploadUrl: string; publicUrl: string; key: string; expiresInSeconds: number }> {
+  const res = await httpClient.post<
+    ApiResponse<{ uploadUrl: string; publicUrl: string; key: string; expiresInSeconds: number }>
+  >('/storage/presign', { folder, contentType });
+  return res.data.data;
+}
+
 export async function createReel(payload: {
   mediaType: 'IMAGE' | 'VIDEO';
   imageUrl?: string;
