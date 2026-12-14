@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Box,
   Calculator,
@@ -62,6 +62,7 @@ const TOOLS: { id: BuilderTool; label: string; icon: React.ReactNode }[] = [
 
 export const BuilderStudioView: React.FC<BuilderStudioViewProps> = ({ projectId }) => {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const isAuthenticated = useAppSelector((s) => s.auth.isAuthenticated);
 
   const viewportRef = useRef<HTMLDivElement | null>(null);
@@ -225,6 +226,8 @@ export const BuilderStudioView: React.FC<BuilderStudioViewProps> = ({ projectId 
         labels,
         ...(thumbnailUrl ? { thumbnailUrl } : {}),
       });
+      void queryClient.invalidateQueries({ queryKey: ['builder', 'projects'] });
+      void queryClient.invalidateQueries({ queryKey: ['builder', 'project', projectId] });
       setSavingState('saved');
     } catch {
       setSavingState('dirty');

@@ -4,7 +4,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
   Bell,
+  Blocks,
   ClipboardList,
+  Film,
   Gift,
   LogOut,
   Mail,
@@ -21,12 +23,14 @@ import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { logout, updateUser } from '@/store/slices/authSlice';
 import { fetchCustomerProfile, updateCustomerProfile } from '../api/account.api';
 import { MyPostsSection } from '../components/MyPostsSection';
+import { MyStudioProjectsSection } from '../components/MyStudioProjectsSection';
 
 export const AccountView: React.FC = () => {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { isAuthenticated, user } = useAppSelector((s) => s.auth);
+  const [activityTab, setActivityTab] = useState<'posts' | 'studio'>('posts');
 
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['customer', 'profile'],
@@ -291,7 +295,37 @@ export const AccountView: React.FC = () => {
         </form>
       </div>
 
-      <MyPostsSection />
+      {/* Account Activity Pills: Posts vs Construction Studio */}
+      <div className="space-y-4">
+        <div className="inline-flex items-center gap-1.5 p-1 rounded-2xl bg-white border border-slate-200 shadow-xs">
+          <button
+            type="button"
+            onClick={() => setActivityTab('posts')}
+            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-extrabold transition ${
+              activityTab === 'posts'
+                ? 'bg-[#0066ff] text-white shadow-xs'
+                : 'text-slate-600 hover:bg-slate-50'
+            }`}
+          >
+            <Film size={14} />
+            Posts
+          </button>
+          <button
+            type="button"
+            onClick={() => setActivityTab('studio')}
+            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-extrabold transition ${
+              activityTab === 'studio'
+                ? 'bg-[#0066ff] text-white shadow-xs'
+                : 'text-slate-600 hover:bg-slate-50'
+            }`}
+          >
+            <Blocks size={14} />
+            Construction Studio
+          </button>
+        </div>
+
+        {activityTab === 'posts' ? <MyPostsSection /> : <MyStudioProjectsSection />}
+      </div>
     </div>
   );
 };
